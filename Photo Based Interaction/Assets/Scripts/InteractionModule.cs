@@ -8,18 +8,12 @@ using UnityEngine.UI;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
-public enum TrainingMode
-{
-    Exploration, Guided, Assesment
-}
-
 public class InteractionModule : MonoBehaviour
 {
-    [SerializeField] TrainingMode mode = TrainingMode.Exploration;
     [SerializeField] LayerMask raycastMask;
     [SerializeField] Camera interactionCamera;
     [SerializeField] GameObject selectedObject;
-
+    [SerializeField] TrainingManager trainingManager;
     [SerializeField] float tapThreshold = 20f;
 
     private Vector2 touchStart;
@@ -157,7 +151,7 @@ public class InteractionModule : MonoBehaviour
             raycastMask))
         {
             if (selectedObject == hit.collider.gameObject &&
-                mode == TrainingMode.Guided)
+                trainingManager.mode == TrainingMode.Exploration)
             {
                 selectedObject = null;
             }
@@ -170,7 +164,7 @@ public class InteractionModule : MonoBehaviour
 
                 if (interactable != null)
                 {
-                    interactable.OnInteract(mode);
+                    interactable.OnInteract(trainingManager.mode);
                 }
             }
         }

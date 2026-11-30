@@ -301,6 +301,7 @@ GameObject:
   - component: {fileID: 241991651}
   - component: {fileID: 241991652}
   - component: {fileID: 241991653}
+  - component: {fileID: 241991654}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -335,12 +336,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 335d6f356316ab344aaf6bbfb6f20cd6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InteractionModule
-  mode: 1
   raycastMask:
     serializedVersion: 2
     m_Bits: 512
   interactionCamera: {fileID: 0}
   selectedObject: {fileID: 0}
+  trainingManager: {fileID: 241991654}
   tapThreshold: 20
 --- !u!114 &241991653
 MonoBehaviour:
@@ -363,6 +364,24 @@ MonoBehaviour:
   cameraController: {fileID: 330585548}
   prefabInteractable: {fileID: 6183332949897980509, guid: ac0928143b027a545a17dfe7c4269d1a, type: 3}
   interactableObjects: []
+--- !u!114 &241991654
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 241991650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc71dda83e7d531418144ed239ee988c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrainingManager
+  mode: 0
+  steps:
+  - {fileID: 11400000, guid: 766f60dbf88c952458b0dcc1209fe676, type: 2}
+  - {fileID: 11400000, guid: e7efe15fed9a08c48af4f1f8bc959583, type: 2}
+  currentStep: 0
+  inOrder: 0
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -516,6 +535,7 @@ MonoBehaviour:
   trainingImage: {fileID: 32684928}
   maxZoom: 10
   zoomSensitivity: 0.25
+  panThreshold: 20
 --- !u!1 &331974248
 GameObject:
   m_ObjectHideFlags: 0

@@ -5,10 +5,12 @@ public class InteractableObject : MonoBehaviour
     public MachineComponent machineComponent;
 
     PhotoManager photoManager;
+    TrainingManager trainingManager;
 
     private void Start()
     {
         photoManager = FindAnyObjectByType<PhotoManager>();
+        trainingManager = FindAnyObjectByType<TrainingManager>();
     }
 
     //Base interaction call
@@ -22,27 +24,37 @@ public class InteractableObject : MonoBehaviour
         else if (mode == TrainingMode.Guided && machineComponent.Interactable)
         {
             Debug.Log("Interaction With: " + machineComponent.name);
-            if (photoManager.currentPhotoObject.interactedState)
-            {
-                if (photoManager.image.sprite == photoManager.currentPhotoObject.photo)
-                {
-                    photoManager.image.sprite = photoManager.currentPhotoObject.interactedState;
-                }
-                else
-                {
-                    photoManager.image.sprite = photoManager.currentPhotoObject.photo;
-                }
-            }
+            SwapPhoto();
+            TrainingStep();
+
         }
         else if(mode == TrainingMode.Assesment && machineComponent.Interactable)
         {
             Debug.Log("Interaction With: " + machineComponent.name);
-            if (photoManager.currentPhotoObject.interactedState)
-            {
-                photoManager.image.sprite = photoManager.currentPhotoObject.interactedState;
-            }
+            SwapPhoto();
+            TrainingStep();
+
         }
 
     }
 
+    public void SwapPhoto()
+    {
+        if (photoManager.currentPhotoObject.interactedState)
+        {
+            if (photoManager.image.sprite == photoManager.currentPhotoObject.photo)
+            {
+                photoManager.image.sprite = photoManager.currentPhotoObject.interactedState;
+            }
+            else
+            {
+                photoManager.image.sprite = photoManager.currentPhotoObject.photo;
+            }
+        }
+    }
+
+    public void TrainingStep()
+    {
+        trainingManager.CompleteStep(machineComponent);
+    }
 }

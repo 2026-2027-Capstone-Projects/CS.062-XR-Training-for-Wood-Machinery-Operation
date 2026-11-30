@@ -10,12 +10,13 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4322777ad6c0ee04f9830eccd75ec003, type: 3}
-  m_Name: Power
+  m_Name: Power Button
   m_EditorClassIdentifier: Assembly-CSharp::MachineComponent
-  Name: Power
-  Description: Controls power from wall to PC
-  componentPosition: {x: -3.58, y: -4.5, z: -0.86}
+  Name: Power Button
+  Description: Turns On PC
+  componentPosition: {x: 12.31, y: -15.2, z: -0.86}
   componentRotation: {x: 90, y: 0, z: 0}
-  componentScale: {x: 6.06, y: 1, z: 3}
+  componentScale: {x: 1.4, y: 1, z: 1.4}
+  linkedSteps:
+  - {fileID: 11400000, guid: e7efe15fed9a08c48af4f1f8bc959583, type: 2}
   Interactable: 1
-  Tooltip: 1

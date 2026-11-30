@@ -10,6 +10,8 @@ public class MachineComponent : ScriptableObject
     public Vector3 componentRotation;
     public Vector3 componentScale;
 
+    public TrainingStep[] linkedSteps;
+
     public bool Interactable;
 
 }
