@@ -18,6 +18,7 @@ public class TrainingManager : MonoBehaviour
     [SerializeField] bool inOrder = true;
     [SerializeField] bool trainingComplete = false;
 
+    public List<TrainingStep> Steps { get { return steps; } }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()

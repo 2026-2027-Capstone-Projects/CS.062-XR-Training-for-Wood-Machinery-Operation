@@ -15,5 +15,5 @@ MonoBehaviour:
   prevID: -1
   ID: 0
   nextID: 1
-  stepDescription: Ensure Power is on
+  stepDescription: Check rear power switch is on, flip it on if it is off
   stepCompleted: 0
