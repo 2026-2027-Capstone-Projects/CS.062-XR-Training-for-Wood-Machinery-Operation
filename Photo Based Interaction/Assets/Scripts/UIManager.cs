@@ -1,5 +1,6 @@
-using UnityEngine;
 using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class UIManager : MonoBehaviour
 {
@@ -21,16 +22,26 @@ public class UIManager : MonoBehaviour
     {
         
     }
-
     public void PopulateChecklist()
     {
-        int ii = 0;
         foreach (TrainingStep step in trainingManager.Steps)
         {
             GameObject checklistItem = Instantiate(checklistPrefab, scrollMenu);
-            checklistItem.transform.localPosition += new Vector3(0, -25 * ii,0);
-            checklistItem.GetComponentInChildren<TMP_Text>().text = step.stepDescription;
-            ii++;
+
+            checklistItem.GetComponentInChildren<TMP_Text>().text =
+                step.stepDescription;
+        }
+
+        foreach (Transform child in scrollMenu)
+        {
+            RectTransform rect = child.GetComponent<RectTransform>();
+            TMP_Text text = child.GetComponentInChildren<TMP_Text>();
+
+            Debug.Log(
+                $"Item Height: {rect.rect.height}, " +
+                $"Preferred Item Height: {LayoutUtility.GetPreferredHeight(rect)}, " +
+                $"Preferred Text Height: {text.preferredHeight}"
+            );
         }
     }
 
