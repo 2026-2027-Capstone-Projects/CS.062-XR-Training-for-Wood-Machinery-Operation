@@ -1,196 +1,58 @@
-using System.Collections.Generic;
+using System;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.EnhancedTouch;
-using UnityEngine.UI;
-
-using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
-using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 public class InteractionModule : MonoBehaviour
 {
-    [SerializeField] LayerMask raycastMask;
-    [SerializeField] Camera interactionCamera;
-    [SerializeField] GameObject selectedObject;
     [SerializeField] TrainingManager trainingManager;
-    [SerializeField] float tapThreshold = 20f;
 
-    private Vector2 touchStart;
-    private bool validTap;
-    private bool suppressTouch;
-    private int trackedTouchId;
-
-    private readonly List<RaycastResult> uiHits = new();
-
-    void Awake()
-    {
-        if (interactionCamera == null)
-            interactionCamera = Camera.main;
-    }
+    private int selectionVersion;
+    public MachineComponent SelectedComponent { get; private set; }
+    public event Action<MachineComponent> InformationRequested;
+    public event Action<MachineComponent, int> ControlInterfaceRequested;
+    public event Action SelectionCleared;
 
     void OnEnable()
     {
-        EnhancedTouchSupport.Enable();
+        trainingManager.SessionStarted += ClearSelection;
+        trainingManager.StepChanged += OnStepChanged;
     }
 
     void OnDisable()
     {
-        EnhancedTouchSupport.Disable();
-
-        validTap = false;
-        suppressTouch = false;
+        trainingManager.SessionStarted -= ClearSelection;
+        trainingManager.StepChanged -= OnStepChanged;
+        ClearSelection();
     }
 
-    void LateUpdate()
+    private void OnStepChanged(TrainingStep step) => ClearSelection();
+
+    public void Interact(MachineComponent component)
     {
-        if (Touch.activeTouches.Count > 0)
+        if (component == null) return;
+        ClearSelection();
+        if (!trainingManager.ValidateSelection(component)) return;
+        SelectedComponent = component;
+        if (trainingManager.Mode == TrainingMode.Exploration || component.interactionType == ComponentInteractionType.Information)
         {
-            HandleTouch();
+            InformationRequested?.Invoke(component);
             return;
         }
-
-        suppressTouch = false;
-        validTap = false;
-
-        HandleMouse();
+        if (component.interactionType == ComponentInteractionType.DirectAction)
+            SubmitAction(component, component.directAction, selectionVersion);
+        else if (component.interactionType == ComponentInteractionType.MultiPosition)
+            ControlInterfaceRequested?.Invoke(component, selectionVersion);
     }
 
-    private void HandleMouse()
+    public bool SubmitAction(MachineComponent component, string action, int version)
     {
-        Mouse mouse = Mouse.current;
-
-        if (mouse == null)
-            return;
-
-        // Prevent interaction while panning.
-        if (mouse.rightButton.isPressed)
-            return;
-
-        if (mouse.leftButton.wasPressedThisFrame)
-        {
-            TryInteract(mouse.position.ReadValue());
-        }
+        if (component == null || component != SelectedComponent || version != selectionVersion) return false;
+        return trainingManager.SubmitAction(component, action);
     }
 
-    private void HandleTouch()
+    public void ClearSelection()
     {
-        var touches = Touch.activeTouches;
-
-        // Cancel interaction during multi-touch gestures.
-        if (touches.Count > 1)
-        {
-            validTap = false;
-            suppressTouch = true;
-            return;
-        }
-
-        // Wait until all fingers have been released.
-        if (suppressTouch)
-            return;
-
-        Touch touch = touches[0];
-
-        switch (touch.phase)
-        {
-            case TouchPhase.Began:
-
-                touchStart = touch.screenPosition;
-                trackedTouchId = touch.touchId;
-                validTap = !IsPointerOverUI(touchStart);
-                break;
-
-            case TouchPhase.Moved:
-
-                if (Vector2.Distance(
-                    touchStart,
-                    touch.screenPosition) > tapThreshold)
-                {
-                    validTap = false;
-                }
-
-                break;
-
-            case TouchPhase.Ended:
-
-                if (validTap &&
-                    touch.touchId == trackedTouchId &&
-                    Vector2.Distance(
-                        touchStart,
-                        touch.screenPosition) <= tapThreshold)
-                {
-                    TryInteract(touch.screenPosition);
-                }
-
-                validTap = false;
-                break;
-
-            case TouchPhase.Canceled:
-
-                validTap = false;
-                break;
-        }
-    }
-
-    private void TryInteract(Vector2 screenPosition)
-    {
-        if (interactionCamera == null ||
-            IsPointerOverUI(screenPosition))
-        {
-            return;
-        }
-
-        Ray ray = interactionCamera.ScreenPointToRay(
-            screenPosition
-        );
-
-        if (Physics.Raycast(
-            ray,
-            out RaycastHit hit,
-            Mathf.Infinity,
-            raycastMask))
-        {
-            if (selectedObject == hit.collider.gameObject &&
-                trainingManager.mode == TrainingMode.Exploration)
-            {
-                selectedObject = null;
-            }
-            else
-            {
-                selectedObject = hit.collider.gameObject;
-
-                InteractableObject interactable =
-                    selectedObject.GetComponent<InteractableObject>();
-
-                if (interactable != null)
-                {
-                    interactable.OnInteract(trainingManager.mode);
-                }
-            }
-        }
-    }
-
-    private bool IsPointerOverUI(Vector2 screenPosition)
-    {
-        if (EventSystem.current == null)
-            return false;
-
-        PointerEventData pointer = new PointerEventData(
-            EventSystem.current
-        );
-
-        pointer.position = screenPosition;
-
-        uiHits.Clear();
-
-        EventSystem.current.RaycastAll(pointer, uiHits);
-
-        foreach (RaycastResult hit in uiHits)
-        {
-            if (hit.module is GraphicRaycaster)
-                return true;
-        }
-
-        return false;
+        selectionVersion++;
+        SelectedComponent = null;
+        SelectionCleared?.Invoke();
     }
 }

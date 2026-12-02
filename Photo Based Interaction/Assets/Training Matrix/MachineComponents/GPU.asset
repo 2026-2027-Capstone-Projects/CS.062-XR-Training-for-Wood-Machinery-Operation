@@ -12,10 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4322777ad6c0ee04f9830eccd75ec003, type: 3}
   m_Name: GPU
   m_EditorClassIdentifier: Assembly-CSharp::MachineComponent
-  Name: GPU
-  Description: Graphical Processing Unit
-  componentPosition: {x: -6.24, y: -2.2, z: -0.86}
-  componentRotation: {x: 68.40001, y: 180, z: 180}
-  componentScale: {x: 6.5, y: 1, z: 11.4}
-  Interactable: 0
-  Tooltip: 1
+  componentID: gpu
+  displayName: GPU
+  description: 'Graphical Processing Unit, responsible for rendering images to a screen. '
+  interactionType: 0
+  directAction: press
+  availableActions: []

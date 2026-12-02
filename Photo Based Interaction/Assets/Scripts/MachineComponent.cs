@@ -1,17 +1,36 @@
+using System;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "MachineComponent", menuName = "Scriptable Objects/MachineComponent")]
+public enum ComponentInteractionType
+{
+    Information,
+    DirectAction,
+    MultiPosition
+}
+
+[CreateAssetMenu(fileName = "MachineComponent", menuName = "Training/Machine Component")]
 public class MachineComponent : ScriptableObject
 {
-    public string Name; // Name of the component
-    public string Description; // Description of component showed to user
+    public string componentID;
+    public string displayName;
+    [TextArea] public string description;
 
-    public Vector3 componentPosition;
-    public Vector3 componentRotation;
-    public Vector3 componentScale;
+    public ComponentInteractionType interactionType;
+    public string directAction = "press";
+    public string[] availableActions = Array.Empty<string>();
 
-    public TrainingStep[] linkedSteps;
+    public bool SupportsAction(string action)
+    {
+        if (string.IsNullOrWhiteSpace(action)) return false;
 
-    public bool Interactable;
-
+        switch (interactionType)
+        {
+            case ComponentInteractionType.DirectAction:
+                return string.Equals(directAction, action, StringComparison.Ordinal);
+            case ComponentInteractionType.MultiPosition:
+                return availableActions != null && Array.IndexOf(availableActions, action) >= 0;
+            default:
+                return false;
+        }
+    }
 }

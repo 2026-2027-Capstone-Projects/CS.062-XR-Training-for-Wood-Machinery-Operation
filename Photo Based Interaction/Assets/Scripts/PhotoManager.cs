@@ -1,108 +1,135 @@
+using System;
 using UnityEngine;
-using System.Collections.Generic;
 
 public class PhotoManager : MonoBehaviour
 {
+    [SerializeField] TrainingManager trainingManager;
+    [SerializeField] InteractionModule interactionModule;
+    [SerializeField] PhotoInputModule photoInputModule;
+    [SerializeField] PhotoCatalog[] catalogs;
+    [SerializeField] GameObject LeftNav, RightNav, UpNav, DownNav;
+    [SerializeField] bool alwaysHighlightGuided;
+    [SerializeField] bool autoNavigateAssessment;
 
-    [SerializeField] GameObject LeftNav;
-    [SerializeField] GameObject RightNav;
-    [SerializeField] GameObject UpNav;
-    [SerializeField] GameObject DownNav;
+    private PhotoCatalog catalog;
+    private PhotoEntry currentPhoto;
+    private PhotoView currentView;
+    private InteractableObject[] anchors = Array.Empty<InteractableObject>();
+    private PhotoStateVisual[] visuals = Array.Empty<PhotoStateVisual>();
+    private bool hintHighlight;
 
-    public PhotoObject currentPhotoObject;
-    public SpriteRenderer image;
-
-    [SerializeField]
-    PhotoCameraController cameraController;
-
-    [SerializeField] GameObject prefabInteractable;
-
-    [SerializeField]
-    List<GameObject> interactableObjects = new List<GameObject>();
-
-    void Start()
+    void OnEnable()
     {
-        LoadPhoto(currentPhotoObject);
+        trainingManager.SessionStarted += OnSessionStarted;
+        trainingManager.StepChanged += OnStepChanged;
+        trainingManager.StateChanged += RefreshVisuals;
+        trainingManager.HintRequested += OnHintRequested;
+        if (trainingManager.Session != null) { OnSessionStarted(); OnStepChanged(trainingManager.CurrentStep); }
     }
 
-    public void LoadPhoto(PhotoObject photo)
+    void OnDisable()
     {
-        if (photo == null)
-            return;
-
-        ClearCurrentInteractables();
-
-        currentPhotoObject = photo;
-        image.sprite = currentPhotoObject.photo;
-
-        PopulateInteractables();
-        UpdateNavigation();
-
-        cameraController.ResetView();
-
+        trainingManager.SessionStarted -= OnSessionStarted;
+        trainingManager.StepChanged -= OnStepChanged;
+        trainingManager.StateChanged -= RefreshVisuals;
+        trainingManager.HintRequested -= OnHintRequested;
+        Unload();
     }
 
-    private void UpdateNavigation()
+    private void OnSessionStarted()
     {
-        LeftNav.SetActive(currentPhotoObject.left != null);
-        RightNav.SetActive(currentPhotoObject.right != null);
-        UpNav.SetActive(currentPhotoObject.up != null);
-        DownNav.SetActive(currentPhotoObject.down != null);
-    }
-
-    public void ClearCurrentInteractables()
-    {
-        foreach (GameObject interactable in interactableObjects)
+        Unload();
+        hintHighlight = false;
+        catalog = catalogs == null ? null : Array.Find(catalogs, item => item != null && item.machine == trainingManager.Machine);
+        if (catalog == null) { Debug.LogError("No photo catalog for selected machine."); return; }
+        string initialID = catalog.initialPhotoID;
+        TrainingStep step = trainingManager.CurrentStep;
+        if (step != null && (trainingManager.Mode == TrainingMode.Guided || autoNavigateAssessment))
         {
-            interactable.SetActive(false);
-            Destroy(interactable);
+            string mappedID = catalog.FindStepPhoto(trainingManager.Procedure, step.stepID);
+            if (!string.IsNullOrEmpty(mappedID)) initialID = mappedID;
         }
-
-        interactableObjects.Clear();
+        LoadPhoto(initialID);
     }
 
-    public void PopulateInteractables()
+    private void OnStepChanged(TrainingStep step)
     {
-        if (currentPhotoObject.machineComponents == null)
-            return;
-
-        foreach (var component in currentPhotoObject.machineComponents)
+        hintHighlight = false;
+        if (step != null && catalog != null && (trainingManager.Mode == TrainingMode.Guided || autoNavigateAssessment))
         {
-            GameObject newObject = Instantiate(
-                prefabInteractable,
-                component.componentPosition,
-                Quaternion.Euler(component.componentRotation)
-            );
+            string id = catalog.FindStepPhoto(trainingManager.Procedure, step.stepID);
+            if (!string.IsNullOrEmpty(id)) LoadPhoto(id);
+        }
+        RefreshHighlights();
+    }
 
-            newObject.transform.localScale =
-                component.componentScale;
+    private void OnHintRequested(TrainingStep step, int index)
+    {
+        hintHighlight = true;
+        RefreshHighlights();
+    }
 
-            newObject.GetComponent<InteractableObject>()
-                .machineComponent = component;
+    public void LoadPhoto(string id)
+    {
+        PhotoEntry next = catalog != null ? catalog.Find(id) : null;
+        if (next == null || next.prefab == null || next.prefab.image == null || next.prefab.image.sprite == null) return;
+        if (currentView != null && currentPhoto == next) { RefreshVisuals(); RefreshHighlights(); return; }
+        interactionModule.ClearSelection();
+        Unload();
+        currentView = Instantiate(next.prefab, transform);
+        currentPhoto = next;
+        anchors = currentView.GetComponentsInChildren<InteractableObject>(true);
+        visuals = currentView.GetComponentsInChildren<PhotoStateVisual>(true);
+        photoInputModule.SetImage(currentView.image);
+        Physics.SyncTransforms();
+        RefreshVisuals();
+        RefreshHighlights();
+        RefreshNavigation();
+    }
 
-            newObject.name = component.name;
+    private void Unload()
+    {
+        photoInputModule.SetImage(null);
+        if (currentView != null) { currentView.gameObject.SetActive(false); Destroy(currentView.gameObject); }
+        currentView = null;
+        currentPhoto = null;
+        anchors = Array.Empty<InteractableObject>();
+        visuals = Array.Empty<PhotoStateVisual>();
+        RefreshNavigation();
+    }
 
-            interactableObjects.Add(newObject);
+    private void RefreshVisuals()
+    {
+        foreach (PhotoStateVisual visual in visuals) visual.Refresh(trainingManager);
+    }
+
+    private void RefreshHighlights()
+    {
+        foreach (InteractableObject anchor in anchors)
+        {
+            bool visible = trainingManager.IsRunning && anchor.machineComponent != null &&
+                (trainingManager.Mode == TrainingMode.Exploration ||
+                (trainingManager.Mode == TrainingMode.Guided && (alwaysHighlightGuided || hintHighlight) &&
+                trainingManager.CurrentStep != null && anchor.machineComponent == trainingManager.CurrentStep.expectedComponent));
+            anchor.SetHighlighted(visible);
         }
     }
 
-    public void LeftNavCallback()
+    private void RefreshNavigation()
     {
-        LoadPhoto(currentPhotoObject.left);
+        SetNav(LeftNav, currentPhoto?.left);
+        SetNav(RightNav, currentPhoto?.right);
+        SetNav(UpNav, currentPhoto?.up);
+        SetNav(DownNav, currentPhoto?.down);
     }
 
-    public void RightNavCallback()
+    private void SetNav(GameObject button, string id)
     {
-        LoadPhoto(currentPhotoObject.right);
+        if (button != null) button.SetActive(catalog != null && catalog.Find(id) != null);
     }
 
-    public void UpNavCallback()
-    {
-        LoadPhoto(currentPhotoObject.up);
-    }
-
-    public void DownNavCallback()
-    {
-        LoadPhoto(currentPhotoObject.down);
-    }
+    public void LeftNavCallback() => LoadPhoto(currentPhoto?.left);
+    public void RightNavCallback() => LoadPhoto(currentPhoto?.right);
+    public void UpNavCallback() => LoadPhoto(currentPhoto?.up);
+    public void DownNavCallback() => LoadPhoto(currentPhoto?.down);
 }

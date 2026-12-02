@@ -12,10 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4322777ad6c0ee04f9830eccd75ec003, type: 3}
   m_Name: Reset
   m_EditorClassIdentifier: Assembly-CSharp::MachineComponent
-  Name: Reset Button
-  Description: Restarts PC
-  componentPosition: {x: 12.31, y: -18, z: -0.86}
-  componentRotation: {x: 90, y: 0, z: 0}
-  componentScale: {x: 2.39, y: 1, z: 2.41}
-  Interactable: 1
-  Tooltip: 1
+  componentID: reset
+  displayName: Reset Button
+  description: Force restarts the PC
+  interactionType: 1
+  directAction: press
+  availableActions: []
