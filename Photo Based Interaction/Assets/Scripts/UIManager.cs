@@ -18,6 +18,7 @@ public class UIManager : MonoBehaviour
     [SerializeField] GameObject hintButton;
     [SerializeField] TMP_Text summary;
 
+
     void OnEnable()
     {
         interactionModule.InformationRequested += ShowInformation;
@@ -123,5 +124,6 @@ public class UIManager : MonoBehaviour
         foreach (TrainingStepResult step in session.steps) text.AppendLine($"{step.stepID}: {step.errors} errors, {step.hints} hints, {step.elapsedSeconds:F1}s");
         text.AppendLine("Simulation completion is not authorization to operate machinery.");
         summary.text = text.ToString();
+        summary.gameObject.SetActive(true);
     }
 }

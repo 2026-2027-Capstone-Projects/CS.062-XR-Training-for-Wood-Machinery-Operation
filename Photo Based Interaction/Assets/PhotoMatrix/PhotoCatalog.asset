@@ -29,7 +29,7 @@ MonoBehaviour:
     down: 
   - photoID: right
     prefab: {fileID: 4501739659143632652, guid: bdaf4ea97ab801145a12266355e54994, type: 3}
-    left: 
+    left: front
     right: rear
     up: up
     down: 
