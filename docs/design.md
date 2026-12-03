@@ -1,220 +1,252 @@
-# Technical Design — Wood-Processing Machine XR Training System
+# Technical Design — Weinig RF Press Training System
 
-**Status:** Living draft; verify against the exact Week 5 checkpoint commit  
-**Stack (confirmed):** Unity 6.6 (6000.6.5f1), C#; Unity project under `Unity Project Files/Demo Interactive Application/` (**[VERIFY at commit]**). **Team-selected mobile build/AR requirements:** Unity built-in Build Profiles, Android/iOS/macOS Build Support, AR Foundation, ARCore XR Plug-in, ARKit XR Plug-in, XR Plug-in Management and XR Interaction Toolkit.  
-**Official product scope:** XR machine-operation/safety training, with startup, operation, shutdown, feedback, error/progress tracking and data logging  
-**Fall Week 10 provisional delivery plan (PM decision, 2026-11-01):** Android AR through **Google Play internal testing** and iOS AR through **Apple TestFlight external beta testing**. No partner-confirmed delivery platform currently exists.
-**Project management:** Owen Koster coordinates partner decisions, sprint/deployment milestones, risks and checkpoint evidence; an AR technical implementer must be assigned separately.
+**Project:** OSU CS 461 Capstone, CS.062 — XR Training for Wood Machinery Operation  
+**Status:** Revised 2026-12-02 — data-driven photo-training implementation baseline; Unity integration and acceptance tests remain to be verified.  
+**Stack:** Unity 6.6 (6000.6.5f1), C#. Existing Unity project reported at `Unity Project Files/Demo Interactive Application/` (**verify in repository**).  
+**Primary specifications:** *Mobile Augmented Reality Training for the Weinig RF Edge-Bonded Press — Student Project Brief and Development Roadmap* (November 19, 2026) and *Interactive Photo-Based Training for the Weinig RF Edge-Bonded Press — Detailed Usage Scenario*.  
+**Domain authority:** Weinig RF edge-bonded press SOP, revision 3, header dated 03/04/2025; validate approval/current revision and safety-related instructional content with the equipment expert.  
+**Project management:** Student team owns implementation, testing, documentation, and backlog; faculty supervisor is Product Owner.
 
-> This document deliberately separates **current reported code** from **future ideas**. No proposed component or diagram below should be interpreted as implemented until checked in the repository.
+> **Implementation status:** The December 2 rebuild supplies C# source for the shared training system, photo presentation and generic UI. The team is configuring a desktop-PC photo prototype, including fan and GPU interaction points. Compilation, end-to-end training, mobile testing and Weinig acceptance are not established by this document. Earlier editor, AR and VR demos are separate evidence.
 
-## 1. System context
+## 1. System context and requirements
 
-The team is developing a training application for students and new operators of a woodworking press. The official project requirements call for a machine/workspace representation, interactive machine components, structured startup/operating/shutdown procedures, safety checks, mistake detection, prompts and feedback, tracking of completion/errors/progress, data logging for later analysis, reusable architecture, and technical/user documentation. The current Unity interaction prototype establishes basic object selection and transform controls. The anticipated Week 10 walking skeleton moves that interaction into a phone/tablet AR experience.
+The product is a **training-only application** that teaches operating and safety procedures for the Weinig RF edge-bonded press, initially through interactive reference photographs on phones/tablets and later through machine-registered mobile AR. Learners first have access to an **exploration mode**, where tapping a labeled or interactive area of a machine photograph explains what it is and what it does. Learners can then practice ordered procedures in guided training, and complete an assessment with fewer hints. The app will help learners identify controls and machine states, practice procedures, recognize incorrect actions, receive feedback, and review logged results.
 
-```text
-  Machine manuals / SOP / review notes
-               |
-        reviewed training rules      Product owner / reviewer
-               |                          |
-               v                          v
-    +--------------------------------------------+
-    | Unity / C# training application             |
-    | Model + interactions + training procedures  |
-    | Safety feedback + progress + event logging  |
-    +--------------------------------------------+
-               ^
-               |
-     Trainee on phone/tablet
-        (Week 10 target)
-```
+The first complete scenario is **simulated startup, SOP §8.1**, using the six steps summarized in the project brief and photographs such as SOP Figures 8–12. The SOP, not the brief's paraphrase, governs final training content. Any missing, ambiguous, or safety-critical procedure must be clarified with the designated expert rather than invented by the team.
 
-The simulator **must not control the physical press**. This is a **proposed scope boundary**, pending partner confirmation.
+### Required capabilities
 
-## 2. Current implementation — reported, verify at commit
+| Requirement | Design response |
+| --- | --- |
+| Ordered SOP procedures, prerequisites, outcomes, invalid actions | Procedure `ScriptableObject` definitions interpreted by a shared Training Engine |
+| Exploration, guided training and assessment modes | Exploration shows feature descriptions without performing machine actions; guided training and assessment share **the same** SOP rules with different hints/feedback |
+| Reusable descriptions of machine features | `MachineComponent` assets hold stable IDs, names, descriptions and interaction definitions; spatial anchors reference the same assets |
+| Interactive SOP/reference photographs | Photo input module raycasts against prefab-authored BoxColliders and passes their `MachineComponent` references to the Interaction Engine |
+| Mobile AR guidance on a selected real-machine reference | Later AR input/tracking module using image/marker registration; same interaction and training contracts |
+| Persistent step-level session trace and summary | Session event collection and file export **inside the Training Engine module** |
+| Reusability across procedures and environments | Replaceable input modules; shared Interaction, Training, and UI Engines |
+| Mobile usability and accessibility | Touch-friendly UI, readable prompts, clear recovery/navigation, testing on supported devices |
+| Safety and authorization boundaries | All actions simulated; **no interface to energize, command, or read/control the actual press** |
 
-The following reflects earlier team work, not a repository inspection:
+**Scope boundaries:** A full 3D reconstruction, full VR trainer, continuous recognition of all machine parts, moving-control tracking, and automatic sensing of the physical machine are **not required** for the baseline delivery. Prior 3D scanning and Quest 2 research may remain as optional future work. Training supplements but does not replace approved SOPs, supervision, or machine operation authorization.
 
-| Component | Reported responsibility | Verification needed |
-| --- | --- | --- |
-| `InputMaster` | Subscribes to the generated Input System `Player.Attack` action in `Start()`. While pressed, `FixedUpdate()` avoids UI pointer hits, reads `Mouse.current.position`, casts `Camera.main.ScreenPointToRay`, sets `SelectedObject` to the hit collider's `GameObject`, then calls `Interactable.OnInteract()` if present. | Source provided by team; On a *miss*, current code does **not** clear an earlier selection. |
-| `TranslationInteraction` | Shows a TextMeshPro-driven panel when an object is selected and provides X/Y/Z position editing. | Implemented |
-| `RotationInteraction` | Provides X/Y/Z rotation controls with TextMeshPro numeric input and a panel shown for selected objects. | Implemented |
-| RGB color adjustment | Investigated/assigned as a separate interaction feature. | Implemented |
-| CI workflows | Team now maintains **separate** `CI Build` and `Unity PlayMode Tests` workflows, each with its own checkout. Build targets `StandaloneLinux64`; test job uses GameCI PlayMode runner and publishes XML as an artifact. | GameCI test XML reported **1/1 passed**; independent workflow final success and intentional failing run remain. |
+## 2. Reported starting point (verify before integration)
 
-The original development interaction system is **not yet evidence of a working AR application**. **The team has selected Unity's existing AR/XR stack rather than creating a new framework.** Integration of these editor/desktop controls with XR Interaction Toolkit and phone/tablet touch input remains implementation work; this decision does not mean mobile interaction already exists.
+Earlier prototype work included Unity editor raycast selection (`InputMaster`, `Interactable.OnInteract()`), TextMeshPro translation/rotation controls, Android and iOS AR demonstrations, and a Meta Quest 2 VR button/callback demonstration. These are **not yet evidence of an integrated SOP-driven training product**. The reported `InputMaster` implementation selects via a camera raycast, does not automatically clear selection on a raycast miss, and could repeatedly call `OnInteract()` if input is held; adapt or replace that behavior rather than assuming it is safe for procedural action events.
 
-### Current reported interaction contract
+Existing GitHub Actions reportedly include separate Unity build and PlayMode test workflows (`.github/workflows/ci.yml` and `.github/workflows/unity-tests.yml`). The existing raycast-selection test covers an editor interaction, not the procedural Training Engine. **Verify workflow status, package versions, build paths, and current scene behavior on the integration branch.**
 
-```text
-Input System Player.Attack (performed/canceled)
-    -> InputMaster.pressed boolean
-    -> FixedUpdate: if pressed and not over UI, camera mouse-raycast
-    -> Collider hit: SelectedObject = hit.collider.gameObject
-    -> If Interactable component exists: OnInteract()
-    -> Translation/Rotation UI can read SelectedObject and edit Transform
-```
+## 3. Proposed System Architecture
 
-- `SelectedObject` is initialized as `null` and assigned on a raycast hit. The current supplied `InputMaster` does **not** set it back to `null` when a raycast misses; do not claim automatic deselection. Holding `Attack` may call `OnInteract()` repeatedly across fixed updates; review whether this is intended for machine-control actions.
-- A missing selection must not produce a transform operation; the UI should be hidden or inactive.
-- The transform scripts currently operate on the Unity `Transform` of a selected object. 
-- Exact class/function signatures belong in the code; include stable public contracts here once verified.
+The application uses a modular, data-driven architecture to support different training environments while keeping core logic reusable. Three core modules remain: Training Engine, Interaction Engine and UI Engine. Photo presentation is the first replaceable environment; AR is a later integration. Machine-specific information is configured in Unity assets rather than implemented in machine-specific scripts.
 
-## 3. Proposed next-stage architecture — not implemented
+### Module overview
 
 ```mermaid
-flowchart LR
-  User[Trainee on proposed AR device] --> Input[AR touch and interaction adapter]
-  Input --> Machine[Machine controls and model]
-  Machine --> Procedure[Procedure and training state]
-  Procedure --> Validation[Step validation and safety rules]
-  Validation --> Feedback[Prompts and warnings]
-  Feedback --> User
-  Procedure --> Tracking[Completion and error tracking]
-  Validation --> Tracking
-  Tracking --> Logger[Session event logging / export]
-  Sources[Reviewed manual + SOP] -.-> Procedure
-  Sources -.-> Validation
+flowchart TD
+    D[Machine and procedure assets] --> T[Training Engine]
+    P[Photo Input Module] --> I[Interaction Engine]
+    A[Future AR Input Module] --> I
+    V[Future VR Input Module] --> I
+    I -->|Component and action| T
+    I <-->|Control interface and action| U[UI Engine]
+    T -->|Step, state and feedback events| U
+    T -->|Step and state events| E[Photo Manager]
+    C[Photo catalog and prefabs] --> E
+    E -->|Current photo and anchors| P
+    T --> L[Session records and JSON export]
 ```
 
-This is a **proposed** system decomposition, **not** a map of implemented classes. The AR input/placement layer should use **AR Foundation, the platform providers, and XR Interaction Toolkit**, with application-specific adapters where needed; the team does **not** plan to write a replacement XR tracking or interaction framework. To cover the official objectives, a maintainable design needs to separate: (1) device input/AR placement; (2) machine visuals and actionable controls; (3) ordered startup/operation/shutdown procedures; (4) validation of correct/unsafe/out-of-sequence interactions; (5) instructional prompts and feedback; (6) session completion/progress/error tracking; and (7) recording/export of session events for later analysis. Preserve boundaries so new procedures or machines can reuse common behavior. Choose concrete Unity types, persistence and naming only after team review.
+*Figure 1. Interchangeable input modules supply logical machine components to the shared Interaction Engine. The Training Engine owns progression and simulated state; environment modules respond to its events.*
 
-## 4. Interfaces and contracts
+**Training Engine:** Manages procedures, progress, state validation, training modes, hints, feedback and session results. Procedure definitions are Unity ScriptableObjects with ordered, inline step entries. The engine compares an attempted component and action with the active step, checks required state flags, applies configured state changes on success and advances the procedure. It records actions and session results and exports them to JSON. It does not reference photographs, camera input, colliders or AR tracking.
 
-### Currently reported interfaces
+**Interaction Engine:** Processes a logical `MachineComponent` independently of its representation or input source. Direct actions are passed to the Training Engine; multi-position controls request the UI Engine to present available actions. UI callbacks are routed through the Interaction Engine. Exploration requests information and does not modify training state. The engine tracks a temporary component selection, not the state of the physical or simulated machine.
 
-| Boundary | Input | Output/contract | Status |
-| --- | --- | --- | --- |
-| Input -> selection | `Player.Attack` action, mouse position, main-camera physics raycast | On hit: `SelectedObject` becomes the collider's `GameObject`; may call `Interactable.OnInteract()`; on miss: keeps previous value | Supplied `InputMaster` code; **[VERIFY commit]** |
-| Selection -> translation | Selected object + X/Y/Z TMP field values | Selected object's position changes after input | Reported current; **[VERIFY]** |
-| Selection -> rotation | Selected object + X/Y/Z TMP field values | Selected object's rotation changes after input | Reported current; **[VERIFY]** |
-| UI -> selection | UI input events | UI click should not select objects behind panel | Reported current; **[VERIFY]** |
+**UI Engine:** Manages instructions, component information, feedback, progress, hints and session summaries. A reusable action panel generates a button for each configured action. The UI sends actions back through the Interaction Engine and does not determine correctness. A generic menu can select a machine, procedure and training mode.
 
-### Contracts not decided yet
+**Input Modules:** Replaceable modules capture photo-based, AR or VR input and forward a logical component reference through a common method. The photo input module handles tap detection, UI filtering, collider raycasts, single-finger pan and pinch zoom. Future AR modules will resolve tracked interaction points to the same component assets.
 
-- **AR world placement:** How does the app place/anchor the press in the real scene? **[DECISION NEEDED]**
-- **Mobile input:** Use **XR Interaction Toolkit** with Unity AR Foundation for the interaction foundation. The specific touch bindings, interactors, target objects and UI events for machine controls remain **[DECISION NEEDED]**; no custom XR framework is planned.
-- **Procedure state:** How are separate startup, operation and shutdown/safe-state sequences represented, transitioned and completed? **[DECISION NEEDED]**
-- **Safety validation:** What reviewed source authorizes each simulated warning/interlock, invalid-action case and corrective prompt? **[DECISION NEEDED]**
-- **Progress and errors:** What counts as a completed step, an error or a completed session? How can the trainee/reviewer access these outcomes? **[DECISION NEEDED]**
-- **Event log:** How are actions and outcomes recorded/exported for later analysis, and what privacy/access/retention rules apply? **[DECISION NEEDED]**
-- **Asset handoff:** Required model formats, scale, orientation, mesh budgets, and Unity import path. **[DECISION NEEDED]**
+**Environment Presentation:** Loads representations of machine components and updates them from the current training state. The photo manager loads authored prefabs and displays highlights or state overlays as appropriate. A separate photo catalog maps procedure steps to recommended views and stores photo navigation links. Future AR implementations will have their own presentation assets, not modifications to core procedure data.
 
-## 5. Data model and assets
+### Machine and procedure definitions
 
-**Currently established (team-reported, not inspected):** Unity `GameObject`/`Transform` and `InputMaster` selection. **There is no verified implementation of session tracking or data logging yet.** Unlike earlier drafts, **the official project requirements explicitly require tracking completion/errors/progress and data logging for later analysis**. The exact storage technology, retention, privacy and any network service remain undecided; no user-account system was specified.
+| Definition | Responsibility |
+|---|---|
+| MachineDefinition | Machine identity, description and available procedures. |
+| MachineComponent | Stable identity, description, interaction type and supported actions. |
+| TrainingProcedure | Procedure identity, initial simulated state flags and ordered steps. |
+| TrainingStep | Stable step ID, instruction, expected component/action, prerequisites, state changes, verification flag and optional hints. Inline data, not a separate asset. |
+| PhotoCatalog | Photo IDs, prefab references, neighboring view IDs and optional step-to-view mappings for one machine. |
+| PhotoView prefab | Photo sprite, visually positioned BoxColliders, component references and optional visual indicators. |
+| TrainingSession | Runtime session identity, mode, timing, results and events; not stored on reusable authoring assets. |
 
-**Possible future logical data (proposed schema, not existing code):**
+Machine components do not reference procedures or contain collider placement coordinates. Multiple steps, procedures and environment prefabs can reference the same component. Action identifiers and state flags are configurable strings, so new selector positions and standard state changes do not require changes to source code. A procedure's list order is the execution order. The first release does not support branching or unrestricted simulation.
 
-| Concept | Candidate fields (not a committed API) | Purpose |
+### Interaction flow
+
+```mermaid
+sequenceDiagram
+    participant P as Input Module
+    participant I as Interaction Engine
+    participant U as UI Engine
+    participant T as Training Engine
+    participant E as Environment
+    P->>I: Interact(component)
+    I->>T: Validate selection
+    alt Incorrect selection
+        T-->>U: Feedback
+    else Multi-position control
+        I->>U: Display available actions
+        U->>I: Selected action
+        I->>T: Submit action
+    else Direct control
+        I->>T: Submit configured action
+    end
+    opt Valid action
+        T->>T: Update state and advance step
+        T-->>U: Feedback and next instruction
+        T-->>E: State and step changed
+    end
+```
+
+*Figure 2. UI-assisted component interaction. In Exploration Mode, the Interaction Engine instead requests component information without attempting a procedural action.*
+
+A neutral tap, drag or pinch does not submit an action. An incorrect selection is counted once and does not open a control panel. An incorrect action leaves the current step and simulated state unchanged. Stale control-panel callbacks are ignored after selection, photo or step changes. The training engine distinguishes wrong component, wrong action, later-step control, missing prerequisites and incomplete verification. The current verification flag classifies a wrong answer as incomplete verification; it does not independently sense a machine condition. More complex verification remains to be designed with the equipment expert.
+
+### Training modes
+
+**Exploration:** Users navigate photographs and select available components to read descriptions. No procedure progression or grading takes place.
+
+**Guided:** Users complete an ordered procedure with instructions, retries, feedback and configurable hints. The environment may navigate to the relevant photograph. Highlights are available on hint request (or may be configured to remain on).
+
+**Assessment:** Users complete the same procedure with restricted assistance. Incorrect actions are logged with their internal error classifications, but the default feedback does not disclose the correct answer. Highlights and hints are disabled. Automatic navigation is optional (`autoNavigateAssessment`); leave it disabled for independent assessment unless the approved assessment design requires otherwise. Completion does not establish operational competence.
+
+### Simulated state and presentation
+
+The Training Engine maintains a set of active logical state flags. A step may require, set or clear flags. This is a lightweight instructional state model, not a physical simulation or machine controller. The same logical button can appear in multiple steps and produce different configured state changes. State overlays query the active flags, so returning to an earlier view does not reset the machine state. The photo manager may optionally choose a different photo when the current step changes.
+
+
+
+## 4. Shared interfaces and interaction contract
+
+| Source | Contract in the rebuild | Responsibility |
 | --- | --- | --- |
-| Machine element | Element ID, label, model reference, permitted actions | Bind model controls to training actions |
-| Procedure | Procedure ID, type (startup/operation/shutdown), ordered steps, source revision | Reuse reviewed training sequences |
-| Training step | Step ID, instruction, prerequisites, required interaction, completion condition | Advance and validate sequences |
-| Feedback / safety rule | Rule ID, condition, severity, message, SOP reference | Recognize errors and provide corrective feedback |
-| Session state | Session ID, current procedure/step, completed tasks, error count, progress | Support ongoing feedback and training results |
-| Session event | Timestamp, session ID, step ID, action, outcome/error category | Enable later analysis and export |
+| Photo/AR/VR input | `InteractionModule.Interact(MachineComponent component)` | Resolve a spatial target; do not validate procedure rules. |
+| Interaction Engine | `TrainingManager.ValidateSelection(component)` | Reject incorrect selections before opening a control panel. |
+| Interaction Engine | `InformationRequested(component)` / `ControlInterfaceRequested(component, version)` | Ask the UI to render descriptions or available actions. |
+| UI action button | `InteractionModule.SubmitAction(component, action, version)` | Route the selected action through the shared interaction gateway; ignore stale selections. |
+| Interaction Engine | `TrainingManager.SubmitAction(component, action)` | Validate action and prerequisites, apply state changes and advance on success. |
+| Menu | `TrainingManager.BeginTraining(machine, procedure, mode)` | Start or replace a session. Exploration does not require a procedure. |
+| Training Engine | `SessionStarted`, `StepChanged`, `StateChanged`, `StepCompleted`, `FeedbackReceived`, `HintRequested`, `ScenarioCompleted` | Notify presentation, UI and session consumers. |
+| Presentation | `TrainingManager.HasState(state)` | Read simulated state for visual overlays. |
+| Results | `IsStepCompleted(stepID)`, `SaveSession()` | Read completion and export session results. |
 
-**[DECISION NEEDED]** Decide whether Unity C# objects, ScriptableObjects, scene references or external config represent steps; determine local storage/export or another approach to logging, event schema and data handling. The table is a conceptual aid, not a claim that fields/APIs exist.
+The shared contract uses a Unity asset reference at runtime and stable string IDs for session records. `TrainingStep.expectedComponent` and an anchor's `machineComponent` must reference the same asset, not merely assets with identical IDs. Direct actions submit a configured string; multi-position controls use one generic UI button prefab. `Information` components do not complete procedure steps: use a `DirectAction` component with an `identify` action for identification exercises. Exploration displays descriptions for all three interaction types and does not change simulated state.
 
-### 3D reconstruction and content
+### Generic UI and photo authoring
 
-The partner asked the team to investigate photogrammetry/3D reconstruction using photos and video. Team research has considered **RealityScan Desktop** and **Polycam Mobile** under an RFC, with a common-object capture-to-Unity workflow under evaluation.
+The Canvas remains active and owns `UIManager`; its instructions, progress, feedback, control title/description, action container, hint button and summary text are reusable. The control panel creates a standard TextMeshPro Button prefab per available action at runtime. Leave prefab `OnClick` empty; configure a layout group and preferred button height. In Assessment mode the action panel suppresses the component description. The baseline produces summary text, not an automatically opened summary panel or a styled results dashboard.
 
-Separate machine behavior/training rules from meshes where practical so placeholder models can later be replaced with captured geometry. Verify access to cameras, physical equipment, reference measurements, appropriate images, and permission to publish media.
+Each `PhotoView` prefab contains a SpriteRenderer, manually positioned BoxCollider anchors with `InteractableObject` and optional highlight children, and optional `PhotoStateVisual` overlays. The `PhotoCatalog` contains the initial view, directional navigation links and optional procedure/step-to-view mappings. `PhotoManager` instantiates the selected prefab, assigns its image to `PhotoInputModule`, refreshes state visuals and highlights, and invalidates selection when changing views. Pan and zoom move the orthographic camera, not the anchors. No photo data is required by the Training Manager.
 
-## 6. Mobile AR platform and deployment design
+In Guided mode, `alwaysHighlightGuided` controls whether the expected component is continuously highlighted; a hint request can highlight it until the step changes. Highlights are visible only on the current photo and do not disable other colliders. A configured step-photo mapping navigates automatically in Guided mode; no mapping means the learner navigates independently. Exploration highlights all anchors, and Assessment hides them. The photo input module ignores UI hits and distinguishes taps, single-finger pan and pinch zoom.
 
-### Selected build workflow and package requirements
+## 5. Machine definitions, runtime state and logging
 
-The team selected Unity's **built-in Build Profiles/build pipeline** and the following **Unity Hub modules**: **Android Build Support** (with **Android SDK & NDK Tools** and **OpenJDK**), **iOS Build Support**, and **macOS Build Support**. The macOS module supports a macOS player target; **it is not a substitute** for an iOS build machine with **Xcode** and Apple code signing.
+### Machine authoring
 
-For phone/tablet augmented reality, the team selected these **Unity Package Manager requirements**:
+Create one `MachineDefinition` per machine, a `MachineComponent` per logical control, and one `TrainingProcedure` per ordered exercise. Steps are inline serializable entries with `stepID`, `stepDescription`, `expectedComponent`, `expectedAction`, `requiredStates`, `setStates`, `clearStates`, `verificationStep`, and `hints`. Component actions and state flags use exact, case-sensitive strings. The component holds no procedure links or spatial transforms. Use Unity prefab editing to place anchors and reference shared component assets. Register the machine with `TrainingMenu` and its catalog with `PhotoManager`. Standard machine additions require no new C# or scene.
 
-| Package | Unity package identifier | Role | Configuration / status |
-| --- | --- | --- | --- |
-| AR Foundation | `com.unity.xr.arfoundation` | Shared AR session, tracking and interaction foundation | Required; **[VERIFY installed version]** |
-| Google ARCore XR Plug-in | `com.unity.xr.arcore` | Android AR provider | Required; enable under Android in XR Plug-in Management; **[VERIFY]** |
-| Apple ARKit XR Plug-in | `com.unity.xr.arkit` | iOS AR provider | Required; enable under iOS in XR Plug-in Management; **[VERIFY]** |
-| XR Plug-in Management | `com.unity.xr.management` | Provider configuration/enabling | Required; may already be installed as a dependency; **[VERIFY]** |
-| XR Interaction Toolkit | `com.unity.xr.interaction.toolkit` | Unity-provided components for interacting with XR/AR objects | Required by team decision; XR toolkit reportedly installed, but **[VERIFY exact installed package and version]** |
+### Runtime state and session results
 
-Use compatible provider and AR Foundation versions supported by **Unity 6000.6.5f1**, recording selected versions in `Packages/manifest.json` and `Packages/packages-lock.json`. The **five-package Unity AR stack is a confirmed team choice**, not an invitation to evaluate or build a competing XR framework. Unity/AR provider code handles tracking and sessions, XR Interaction Toolkit supplies reusable interaction components, and the team implements the machine training behavior on top. The decision does **not** prove installation, configuration, mobile input, or successful AR behavior: check the manifest, provider settings, and device smoke tests. **ARCore Extensions is not currently a required package.**
+`TrainingManager` initializes simulated state flags from the selected procedure. Only validated actions change flags or advance the ordered list. The same control can occur in multiple steps; success is determined against the active step and its prerequisites. Incorrect selections/actions are rejected and recorded without altering the simulation. Asset definitions are not modified during a session. Session data records machine/procedure/session IDs, mode, timestamps, per-step completion, attempts, errors, hints, timing and events. Successful scenario completion calls `SaveSession()` to export local JSON under `Application.persistentDataPath/TrainingSessions`; export failures must be tested. There is no learner account service or centralized analytics. Session retention and privacy requirements remain open.
 
-Reference: [Unity AR Foundation setup](https://docs.unity.cn/Packages/com.unity.xr.arfoundation%406.6/manual/project-setup/install-arfoundation.html); [Google ARCore + AR Foundation](https://developers.google.com/ar/develop/unity-arf/getting-started-ar-foundation).
+### PC validation fixture
 
-### Week 10 delivery — provisional decision by project manager
+The PC is a development fixture for generic functionality, not the target product. It uses five independently authored views (front, left, right, rear, top) and an initial front view. Fan and GPU are information-only components. The rear PSU switch is a multi-position component (`off`, `on`), with a two-step startup procedure: confirm the pictured PSU is ON (`psu-on` initial state; `verify-psu` sets `psu-verified`), then press the top power button (`press-power`, action `press`, requires `psu-on` and `psu-verified`, sets `pc-powered-on`). The verification is simulated; the software cannot sense the physical PSU. Test the power button first, the incorrect PSU answer, a correct answer, and completion; test fan/GPU exploration and rejection during unrelated training steps. Empty step-photo mappings allow independent navigation; optional rear/top mappings demonstrate automatic guidance. No machine-specific C# should be required. A separate component-identification exercise can reuse the same anchors if fan/GPU are configured as `DirectAction` with `identify`. The team has reported adding the fan and GPU anchors; remaining configuration and full test results are not confirmed.
 
-**Decision record (2026-11-01; owner: Owen Koster, project manager):** The partner has described the expected XR trainer but **has not identified or approved a delivery platform**. To establish a concrete, reviewable Week 10 plan, Owen is provisionally choosing **Google Play internal testing for Android** and **Apple TestFlight external beta testing for iOS**. These are **working assumptions**, not partner requirements, a full-team ratification, or proof that accounts or releases exist. The intent is an installable **phone/tablet AR walking skeleton** on both platforms without a public store launch. **Rationale:** non-team users could install a test build through a standard mobile channel rather than manually transferring a Unity project or sideloading an app.
+## 6. Required initial scenario and content traceability
 
-**Decision status:** *Provisional — requires Product Owner/mentor discussion and technical/access feasibility checks.* If the partner prefers another route, or developer accounts, signing, devices, or review timing prevent these releases, record a revised delivery decision and update the deployment plan and risks. Do not claim Week 5 partner agreement until it actually happens.
+**Target Weinig vertical slice (after generic PC validation):** A photo-based learner journey with (1) exploration of reviewed press controls and parts and (2) the complete simulated startup procedure from SOP §8.1 in guided training. Assessment reuses that procedure with fewer hints. The six procedural steps in the professor's brief, subject to exact SOP verification, are:
 
-**Current proposed channels:**
+1. Identify rear main-power control and simulate activation.
+2. Identify and verify the emergency-stop control and ready state.
+3. Identify the blinking green SIMATIC control and simulate activation; recognize steady-green state.
+4. Locate RF generator cabinet and simulate its activation.
+5. Select SIMATIC RF standby control.
+6. Recognize blue indicator and verify simulated status/configuration.
 
-| Platform | Week 10 production/distribution channel | Build and installation route | External user evidence |
-| --- | --- | --- | --- |
-| **Android** | **Google Play Console — Internal testing** | Unity Android **App Bundle (`.aab`)**; sign/upload to Play Console; configure internal testers; share Play opt-in link (internal testing supports up to 100 testers). | A **non-team tester** opts in, installs via Google Play, launches AR on a compatible Android device and tests a guided interaction. Provide testing release and opt-in links on milestone cover where accessible. |
-| **iOS/iPadOS** | **Apple App Store Connect — TestFlight external beta testing** | Unity iOS project built/signed via **Xcode on macOS**; upload to App Store Connect, add an external TestFlight group and complete applicable **Apple beta app review** before inviting non-team testers. | A **non-team tester** accepts a TestFlight invitation/public link, installs on a compatible iPhone/iPad, launches AR and tests a guided interaction. Provide channel/invite evidence on milestone cover where accessible. |
+Each step must have a documented **identification or simulated-operation action**, prerequisites, incorrect/out-of-order action handling, and completion rule. Before entering a procedure, learners can tap documented hotspots to see what the corresponding control or part is and what it does. They should then be able to finish the guided startup, make and recover from at least one procedural error, complete an assessment attempt, and obtain a session summary.
 
-The **Week 10 scope** is a deployable walking skeleton with a machine representation, a meaningful machine interaction and a small guided training step with feedback. The **official full-project deliverables** additionally require complete startup, operation, shutdown/safe-state, warning/error detection, progress tracking, logging, reusable architecture and documentation. A Week 10 deployment is **not** a claim those full objectives are already completed.
+**SOP-to-training traceability matrix:** Maintain a separate expanding document linking SOP section/page/figure/step and feature description → learner interaction → engine rule or explanation → expected response → test/verification → expert clarification/status. Build it **concurrently with training content**; it is **not** a runtime dependency and does not block dummy-procedure architecture tests. The startup scenario is the first section to map. Collect and prioritize unresolved questions for the equipment expert before using any ambiguous step as finalized training guidance.
 
-**Product-owner/mentor agreement:** **Not confirmed.** Owen Koster (PM) owns presenting this provisional decision and recording the partner's response, including the date and any revised channel/scope. A PM decision alone **does not satisfy** the course's Week 5 requirement that the production target be agreed with the partner or mentor. **[VERIFY date requested, response, and evidence.]**
+Additional possible modules (prioritized with Product Owner): safety/familiarization, lumber preparation, configuration, adhesive preparation, press operation, unloading/shutdown. Completeness and validated accuracy take priority over superficial broad coverage.
 
-**Required channel decisions and ownership**
+## 7. Mobile photo/AR strategy, platforms and deployment
 
-| Requirement | Current state and next verification | Accountability |
-| --- | --- | --- |
-| Google Play Console account and app signing | **[VERIFY account holder, whether university/partner account is available, developer permissions, signing/Play App Signing setup, package ID, test group, opt-in link.]** | Owen Koster — coordinate access/milestone; **[ASSIGN Android publisher]** |
-| Apple Developer / App Store Connect account | **[VERIFY account holder, program enrollment, App Store Connect roles, Bundle ID, signing certificates/profiles, macOS with Xcode, beta review timing, invitation link.]** | Owen Koster — coordinate access/milestone; **[ASSIGN iOS publisher]** |
-| Supported test devices | **[VERIFY named ARCore-supported Android device(s), ARKit-compatible iPhone/iPad, operating system versions, testers and whether devices can access the channels.]** | Owen Koster — schedule evidence; **[ASSIGN device testers]** |
-| Product-owner agreement | **[VERIFY date and documented agreement with these two channels and the Week 10 walking skeleton.]** | Owen Koster — partner liaison |
-| Evidence for Week 5 and Week 10 | Week 5: link to this deployment section and record accountable channel owners / external dependencies. Week 10: link to **working testing channels** and a non-team-device install/run record for each. | Owen Koster — checkpoint evidence; technical publishers — release execution |
+### Initial photo-based trainer
 
-**Release sequence (planned; not yet accomplished)**
+Implement the first learner journey on mobile screens using SOP or instructor-approved reference photographs with clear interactive hotspots. Each hotspot references a shared `MachineComponent` asset and sends that component to the shared Interaction Engine. In exploration, this displays a feature explanation; in guided training/assessment, it identifies the requested control or initiates an explicitly simulated interaction as appropriate to the step. The photo trainer does **not** require a machine mesh, AR tracking or an active camera. Design for adequate touch targets, legible labels/cards, readable steps, recovery paths and common screen sizes.
 
-1. Obtain developer account/channel access and confirm platform publishers, test devices and release identifiers. Record requests/owners/dates in `docs/risks.md` and corresponding GitHub issues.
-2. Configure Unity's selected AR Foundation/ARCore/ARKit stack, platform Build Profiles, code signing, and an installable Android/iOS walking skeleton.
-3. Publish an Android internal-test `.aab` through Play Console and share the opt-in link with authorized non-team testers.
-4. Sign and upload the iOS build through Xcode/App Store Connect; create an **external** TestFlight group, allow time for Apple beta review, and invite non-team testers.
-5. Run a smoke test on each supported device, capture build version/channel links and external tester results, and keep the previous good releases available for rollback where the channel permits.
+### Required later machine-registered AR milestone
 
-Under this **provisional two-channel plan**, an editor-only demo, source-only release, or Android sideloaded APK alone would not meet the proposed external-install criteria. If an alternative delivery route is needed, document the agreement and revised acceptance evidence first. Account owners, beta releases and tests are **not yet verified as completed**.
+Use **marker/image-target anchoring first** on a safe designated reference near the real press. Display contextual labels, feature explanations, highlights and procedural guidance for at least one approved reference area on the press. Measure target tracking reliability, illumination/distance constraints, camera alignment, occlusion and loss/recovery of tracking. Use the **same procedure state and interaction contracts** as the photo trainer; the AR module replaces input/tracking, not Training Engine logic.
 
-Primary distribution references: [Google Play internal testing](https://support.google.com/googleplay/android-developer/answer/9845334), [App status / internal testing access](https://support.google.com/googleplay/android-developer/answer/9859751), [Apple TestFlight](https://developer.apple.com/testflight/), [Apple external testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers).
+For platform AR, use the team's selected Unity tooling as appropriate: AR Foundation, ARCore XR Plug-in (Android), ARKit XR Plug-in (iOS), XR Plug-in Management and XR Interaction Toolkit. Confirm the installed compatible package versions and enabled providers in the project. Avoid creating a custom replacement XR tracking framework.
 
-### Build, test, staging and rollback
+### Delivery and device support
 
-- **CI build workflow (team-configured; verify commit):** `.github/workflows/ci.yml`, job `Build Unity Project`, uses `game-ci/unity-builder@v4` to build `StandaloneLinux64`. Triggers on PRs targeting `main`, pushes to `main`, or manual dispatch. **[VERIFY full green run and job identity at the named commit.]**
-- **Separate automated test workflow (team-configured; verify commit):** `.github/workflows/unity-tests.yml`, job `Unity PlayMode Tests`, uses `game-ci/unity-test-runner@v4` with `testMode: playmode` and uploads test artifacts. It also triggers on PRs to `main`, pushes to `main`, or manual dispatch. The test `RaycastHit_SelectsCorrectObject` passed locally, and GameCI analyzed `playmode-results.xml` as **1/1 passed**. That log does not prove the entire workflow completed; a previous combined workflow had a GitHub check-reporting permissions failure and then a dirty-build issue. **[VERIFY clean successful separate workflow run on named commit.]**
-- **Test contract:** `RaycastHit_SelectsCorrectObject` uses Unity's Input System test fixture to synthesize an `Attack` click, constructs a cube with `BoxCollider` and `Interactable`, places it along `Camera.main.ScreenPointToRay(Vector2.zero)`, and asserts that the actual `InputMaster.SelectedObject` equals the cube. It is a PlayMode **integration** test, not a stand-alone pure unit test and not a mobile AR acceptance test. No production-only helper methods were introduced for it.
-- **Regression demonstration (being performed, not yet evidenced):** On an isolated branch, intentionally break the selection assignment so the PlayMode test fails in CI, capture the failed run URL, restore code, and verify CI turns green. **[ADD actual failing-branch/run link; DO NOT merge broken code.]**
-- **Pre-release exercise (plan):** Verify Play Console internal-test opt-in/install on an Android device, and TestFlight **external** invitation/install on an iOS device; exercise the AR startup and guided interaction before Week 10 acceptance. Use authorized test groups and record tester/build/device. **[ASSIGN technical owners; SET date before outside-team delivery.]**
-- **Rollback (plan):** Retain prior known-good signed artifacts and version identifiers. For Google Play internal testing and TestFlight, withdraw or supersede a faulty candidate and make the last approved working build available again where each platform permits. Testers may need to reinstall or switch builds; **[VERIFY concrete channel-specific recovery steps and SET readiness date.]**
-- **Review gates:** Changes reach `main` through PRs with **one approval** (team-confirmed). **[VERIFY branch protection actually enforces that requirement and CI checks]**; review changes to distribution, scene-level training rules and safety behavior.
+**Supported target device models/OS versions and distribution channels remain to be confirmed.** The brief requires compatible smartphones/tablets and documented, reproducible installation/test steps; it does not prescribe Google Play, TestFlight, or a Quest build. The previous (2026-11-01) proposal for Google Play internal testing and TestFlight external beta is a **historical provisional distribution plan**, not an approved product requirement. Reassess it with the Product Owner against the photo-first milestone, actual term calendar, signing/account availability and external-tester expectations. No store release is claimed as completed.
 
-## 7. Current decisions and deliberately deferred decisions
+Original project build choices: Unity 6.6 (6000.6.5f1), C#, Unity Build Profiles, Android/iOS Build Support, and a macOS/Xcode system for signed iOS player builds. Record confirmed devices, package versions, provider settings, exact build steps and distribution path after verification. Quest 2/VR and full 3D content remain optional extensions, not dependencies.
 
-**Confirmed:** Unity/C#; current editor is Unity 6.6 (6000.6.5f1); the Unity project is nested under `Unity Project Files/Demo Interactive Application/` (two folder levels below repository root); `main` is the default branch, with one PR approval required; product owner participates in planning; GitHub for project management; Teams for communication/documentation; training goal centers on machine operation and safety.
+## 8. Implementation sequence and verification plan
 
-**Reported and locally tested:** raycast selection and UI-based translation/rotation; `RaycastHit_SelectsCorrectObject` passed locally and in GameCI XML. Independent CI workflows are configured for build and PlayMode testing. **[VERIFY both separate workflow files, green job status, and regression failure against selected commit.]**
+### Architecture implementation sequence
 
-**Required by the official project scope but not verified as implemented:** structured startup/operating/shutdown flows; safety checks and invalid-action detection; instructional prompts/feedback; task/error/progress tracking; session logging/analysis; extensible procedure/machine architecture; technical and user documentation.
+1. Integrate the shared data and runtime scripts; migrate obsolete standalone `TrainingStep` assets into inline procedure steps and remove duplicate class definitions.
+2. Wire the reusable scene, generic UI and one photo prefab; verify exploration and direct actions.
+3. Configure the PC fixture with all five views, fan/GPU descriptions, PSU selector and power button; run Guided and Assessment modes without new machine-specific C#.
+4. Add the Weinig assets, reviewed instructions and six-step procedure; maintain the SOP traceability matrix concurrently.
+5. Validate mobile touch behavior, visual state, logging, accessibility and domain-approved evaluation rules.
+6. Integrate machine-registered AR input using the same component references and training procedure, without modifying shared validation rules.
 
-**Deferred implementation decisions:** exact compatible versions/configuration of the five selected AR packages, device-level AR session setup and how existing code uses XR Interaction Toolkit (the Unity XR/AR stack itself is **not** an open selection), specific Android/iOS test devices, **Google Play and Apple developer account owners and signing/review setup** (the **internal Play and external TestFlight channels are PM-proposed and require partner/mentor confirmation**), 3D scanning approach, authoritative SOP revision, exact training scenes, procedure state representation, event-log schema/storage/retention, performance targets, asset licensing, and the switch from transform prototyping to trainee-specific controls.
+### Verification
 
-## 8. Open technical questions
+- **EditMode/unit (planned):** validate exact action IDs, invalid/duplicate step IDs, unreachable state prerequisites, correct/incorrect component and action, later-step selection, state transitions, session reset and mode-specific hint policy.
+- **PlayMode/integration (planned):** collider to component reference, information panel, runtime action-button creation, callback version invalidation, highlights, photo switching, state overlay persistence, UI filtering and no tap on pan/pinch.
+- **PC fixture:** complete the two-step startup and verify that adding its components, photos and procedure required only assets; inspect the exported JSON. Verify exploration of unrelated components and assessment restrictions.
+- **Weinig scenario:** validate the full reviewed six-step flow and recover from errors; review content with equipment expert; verify acceptance criteria and summary independent of the PC test.
+- **Mobile and AR:** verify portrait/landscape alignment, supported device builds, tracking acquisition/loss recovery, and reuse of procedural logic. AR tracking is future work.
+- **CI:** maintain the existing build and PlayMode workflows; update regression coverage for the new architecture and verify current required status checks. Prior demo test results are not new-system results.
 
-1. Does `Unity Project Files/Demo Interactive Application/ProjectSettings/ProjectVersion.txt` match **6000.6.5f1**? Are Android/iOS/macOS Build Support and all five required AR packages (AR Foundation, ARCore, ARKit, XR Plug-in Management and XR Interaction Toolkit) installed at compatible versions, with providers enabled? **[VERIFY manifest, Unity Hub modules, platform settings]**
-2. How will an AR hit test and machine placement work on the first target device? **[DECISION NEEDED]**
-3. How will the app behave if the physical environment lacks suitable AR tracking? **[DECISION NEEDED]**
-4. Which press elements and operator actions should appear in the first complete training slice? **[DECISION NEEDED]**
-5. How will reviewed SOP steps be mapped into startup/operation/shutdown state transitions and checked against safety prerequisites? **[DECISION NEEDED]**
-6. What events and progress measures must be logged for later analysis, how will logs be retrieved, and what personal-data/retention constraints apply? **[DECISION NEEDED]**
-7. How can a second procedure or machine be introduced without rewriting the common training engine? **[DECISION NEEDED]**
-8. Will machine photos/scans be stored in Git LFS, an asset store, or external controlled storage? **[DECISION NEEDED]**
-9. After the passing `RaycastHit_SelectsCorrectObject` test, which other input/interaction paths need tests (e.g., UI blocking, empty ray hits, repeated activation), and when will the intentional failed-run evidence be recorded? **[VERIFY actual workflow links and tests at commit.]**
+**Initial integration exit criterion:** the PC fixture completes both steps and exports a result without machine-specific scripts. **Photo-training exit criterion:** the reviewed Weinig scenario meets its acceptance criteria. **AR reuse exit criterion:** at least one feature and procedure step work with registered AR input using the same core rules.
 
-## 9. Maintenance
+## 9. Decisions, open questions and maintenance
 
-Update this file when a reviewed PR changes a relevant component, public interaction contract, deployment process, or decision. A successor should be able to trace each **current** claim to code at the checkpoint commit. Link final decisions to the scanning RFC or additional design records instead of retaining inconsistent proposals.
+### Architecture decisions (rebuild baseline; team review pending)
+
+- Retain three core engines and replaceable input/presentation modules.
+- Use reusable logical component assets, ordered inline steps and configurable action/state strings; no component-to-step reverse links.
+- Use Unity prefabs for spatial placement, not custom coordinate reconstruction. Keep photo catalogs outside core procedure data.
+- Separate Exploration, Guided and Assessment; use the same validator in both procedural modes.
+- Use a generic action-button prefab and event-driven UI. Keep validation and simulated state in Training Engine.
+- Validate the PC fixture before implementing the reviewed Weinig scenario; no new machine-specific code for standard controls.
+- Preserve the photo-first, AR-later roadmap. Do not claim a validated release or real-machine operating competency.
+
+### Open decisions / Product Owner and equipment-expert questions
+
+- Which specific press features should have exploration descriptions at first release, and who reviews their names, functions and safety notes against the current approved SOP?
+- Should learners freely skip exploration, or must they explore a minimum set of features before guided training?
+- Which training steps are **identification tasks** (tap the correct control), and which require **explicit simulated operation**? Which operations need a control panel versus a direct action?
+- What hints, retries, scoring, error-handling and delayed feedback should assessment allow?
+- What photo hotspot indicators, information-card layout and accessibility behaviors are preferred on mobile?
+- What session summary/JSON schema, storage path and data retention should be used? Should exploration visits be logged at all?
+- Which mobile devices/OS versions and safe real-machine AR references are supported? What delivery channel and timeline does the Product Owner approve?
+- Is the supplied SOP revision current, and what permissions/attributions are needed for press photographs and training material?
+
+### Maintenance
+
+Update this living document as reviewed pull requests establish real interfaces, tests, state transition rules, SOP references or deployment decisions. Replace *proposed* wording with verified code paths and commit/PR evidence after integration. Keep the separate SOP-to-training traceability matrix and clarification log current as training content is added; avoid asserting unreviewed machine instructions as authoritative.
