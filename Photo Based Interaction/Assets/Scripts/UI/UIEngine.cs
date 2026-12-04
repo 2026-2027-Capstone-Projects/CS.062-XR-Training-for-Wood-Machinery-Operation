@@ -230,4 +230,10 @@ public class UIEngine : MonoBehaviour
 
         ShowMainMenu();
     }
+
+    public void ExitApplication()
+    {
+        Application.Quit();
+    }
+
 }
