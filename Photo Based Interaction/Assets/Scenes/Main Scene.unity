@@ -772,6 +772,10 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
       objectReference: {fileID: 241991654}
+    - target: {fileID: 3517323630454327633, guid: 558fb4be41c91454eb8c06025946e4cd, type: 3}
+      propertyPath: m_RaycastTarget
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3900893003890060921, guid: 558fb4be41c91454eb8c06025946e4cd, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -868,6 +872,10 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
       objectReference: {fileID: 241991655}
+    - target: {fileID: 7831247745494357821, guid: 558fb4be41c91454eb8c06025946e4cd, type: 3}
+      propertyPath: m_RaycastTarget
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8503356348024478933, guid: 558fb4be41c91454eb8c06025946e4cd, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
       value: 1

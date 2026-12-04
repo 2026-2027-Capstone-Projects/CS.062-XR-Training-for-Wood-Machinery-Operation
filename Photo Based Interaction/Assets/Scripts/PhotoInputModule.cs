@@ -114,6 +114,7 @@ public class PhotoInputModule : MonoBehaviour
         if (!cam.pixelRect.Contains(pos) || OverUI(pos) || interactionModule == null) return;
         if (Physics.Raycast(cam.ScreenPointToRay(pos), out RaycastHit hit, Mathf.Infinity, raycastMask))
         {
+            Debug.Log($"Raycast hit: {hit.collider.gameObject.name}");
             InteractableObject anchor = hit.collider.GetComponentInParent<InteractableObject>();
             if (anchor != null) interactionModule.Interact(anchor.machineComponent);
         }

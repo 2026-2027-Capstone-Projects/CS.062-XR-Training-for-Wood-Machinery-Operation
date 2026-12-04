@@ -47,12 +47,19 @@ public class UIManager : MonoBehaviour
     private void OnSessionStarted()
     {
         CloseControl();
-        if (feedback != null) feedback.text = "";
-        if (summary != null) summary.text = "";
+        if (feedback != null)
+            feedback.text = "";
+
+        if (summary != null)
+        {
+            summary.text = "";
+            summary.gameObject.SetActive(false);
+        }
     }
 
     private void OnStepChanged(TrainingStep step)
     {
+        CloseControl();
         if (instructions != null) instructions.text = step != null ? step.stepDescription : trainingManager.TrainingComplete ? "Scenario complete." : trainingManager.IsRunning ? "Explore the machine components." : "";
         if (progress != null && trainingManager.Session != null)
         {
@@ -69,7 +76,7 @@ public class UIManager : MonoBehaviour
         CloseControl();
         if (controlTitle != null) controlTitle.text = component.displayName;
         if (controlDescription != null) controlDescription.text = component.description;
-        if (controlPanel != null) controlPanel.SetActive(true);
+        OpenControl();
     }
 
     private void ShowActions(MachineComponent component, int version)
@@ -89,7 +96,36 @@ public class UIManager : MonoBehaviour
                 button.onClick.AddListener(() => interactionModule.SubmitAction(component, selectedAction, version));
             }
         }
-        if (controlPanel != null) controlPanel.SetActive(true);
+        OpenControl();
+    }
+
+    private void OpenControl()
+    {
+        if (controlPanel == null)
+            return;
+
+        controlPanel.SetActive(true);
+        controlPanel.transform.SetAsLastSibling();
+
+        CanvasGroup group = controlPanel.GetComponent<CanvasGroup>();
+
+        if (group != null)
+        {
+            group.alpha = 1f;
+            group.interactable = true;
+            group.blocksRaycasts = true;
+        }
+
+        foreach (Button button in controlPanel.GetComponentsInChildren<Button>())
+        {
+            button.interactable = true;
+        }
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(
+            controlPanel.GetComponent<RectTransform>()
+        );
+
+        Canvas.ForceUpdateCanvases();
     }
 
     private void CloseControl()
