@@ -413,7 +413,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 512
   maxZoom: 5
-  zoomSensitivity: 0.0015
+  zoomSensitivity: 0.15
   dragThreshold: 20
 --- !u!1 &410087039
 GameObject:
