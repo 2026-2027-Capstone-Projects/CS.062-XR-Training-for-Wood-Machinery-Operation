@@ -40,6 +40,28 @@ public class TrainingManager : MonoBehaviour
             BeginTraining(startingMachine, startingProcedure, startingMode);
     }
 
+    public void StartTraining(TrainingProcedure procedure)
+    {
+        TryStartTraining(procedure);
+    }
+
+    public bool TryStartTraining(TrainingProcedure procedure)
+    {
+        if (procedure == null)
+            return ConfigurationError("No procedure selected.");
+
+        if (startingMode == TrainingMode.Exploration)
+            return ConfigurationError(
+                "Select Guided or Assessment mode to start a procedure."
+            );
+
+        return BeginTraining(
+            startingMachine,
+            procedure,
+            startingMode
+        );
+    }
+
     public bool BeginTraining(MachineDefinition machine, TrainingProcedure procedure, TrainingMode mode)
     {
         if (submitting || !ValidateDefinition(machine, procedure, mode)) return false;
