@@ -404,7 +404,7 @@ GameObject:
   - component: {fileID: 241991654}
   - component: {fileID: 241991655}
   m_Layer: 0
-  m_Name: Player
+  m_Name: SimulationManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -439,7 +439,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrainingManager
   startingMachine: {fileID: 11400000, guid: 972d0c773095dda46973406371dcb9b7, type: 2}
   startingProcedure: {fileID: 11400000, guid: b0e19b301d91f2643b83f6935e12014a, type: 2}
-  startingMode: 0
+  startingMode: 1
   startOnPlay: 1
 --- !u!114 &241991653
 MonoBehaviour:
@@ -491,7 +491,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrainingMenu
   trainingManager: {fileID: 241991652}
-  machines: []
+  machines:
+  - {fileID: 11400000, guid: 972d0c773095dda46973406371dcb9b7, type: 2}
   machineDropdown: {fileID: 0}
   procedureDropdown: {fileID: 0}
   safetyAcknowledged: {fileID: 0}

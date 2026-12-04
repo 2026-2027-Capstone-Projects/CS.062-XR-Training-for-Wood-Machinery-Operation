@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Power Switch
   description: 'Controls power from wall outlet to power suply, I means on O means off. '
   interactionType: 2
-  directAction: press
+  directAction: 
   availableActions:
   - off
   - on
