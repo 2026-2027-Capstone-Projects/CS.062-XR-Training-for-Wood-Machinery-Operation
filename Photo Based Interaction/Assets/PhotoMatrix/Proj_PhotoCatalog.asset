@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a830d793fdfe6ca4c8eb587dc09ace97, type: 3}
+  m_Name: Proj_PhotoCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::PhotoCatalog
+  machine: {fileID: 11400000, guid: a85c640203b3032489a7b793adf8a98d, type: 2}
+  initialPhotoID: B_Front
+  photos:
+  - photoID: B_Front
+    prefab: {fileID: 3700087342748358820, guid: 2442d02570834384584cde209922a704, type: 3}
+    left: 
+    right: 
+    up: Proj_Top
+    down: 
+  - photoID: Proj_Top
+    prefab: {fileID: 3700087342748358820, guid: 80dfac2c911b1184e8197f79e2bdc28b, type: 3}
+    left: 
+    right: 
+    up: 
+    down: B_Front
+  stepPhotos: []
