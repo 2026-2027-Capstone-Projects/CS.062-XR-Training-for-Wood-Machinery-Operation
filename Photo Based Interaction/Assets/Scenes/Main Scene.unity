@@ -774,7 +774,7 @@ PrefabInstance:
       objectReference: {fileID: 241991654}
     - target: {fileID: 3517323630454327633, guid: 558fb4be41c91454eb8c06025946e4cd, type: 3}
       propertyPath: m_RaycastTarget
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3900893003890060921, guid: 558fb4be41c91454eb8c06025946e4cd, type: 3}
       propertyPath: m_Pivot.x
