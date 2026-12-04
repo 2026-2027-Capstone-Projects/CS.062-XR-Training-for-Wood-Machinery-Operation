@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4322777ad6c0ee04f9830eccd75ec003, type: 3}
-  m_Name: Power Button
+  m_Name: Proj Power Button
   m_EditorClassIdentifier: Assembly-CSharp::MachineComponent
   componentID: proj_PWR
   displayName: Power Button
