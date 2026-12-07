@@ -1,65 +1,44 @@
-# AGENTS.md
+# Project context for AI-assisted development
 
-## Project
-XR Training for Wood Machinery Operation (OSU CS 461, Project 62).
-Engine: Unity 6000.6.5f1 (Unity 6.6), C#.
-Unity project: `Unity Project Files/Demo Interactive Application/`.
+XR Training for Wood Machinery Operation (OSU CS 461, CS.062). Unity 6000.6.5f1, C#. The Unity project is `Photo Based Interaction/` (contains `Assets/`, `Packages/`, `ProjectSettings/`). Open `Photo Based Interaction/Assets/Scenes/Main Scene.unity`; normal use stays in this scene.
 
-Requirements: `docs/requirements.md`.
-Architecture and code contracts: `docs/design.md`.
-Open risks: `docs/risks.md`; flag if a task touches one. Do not silently change risk status.
-Development setup: `README.md`.
-Team development rules and Definition of Done: `CONTRIBUTING.md`.
+## Sources of truth
 
-Use Unity's standard AR stack: AR Foundation, ARCore, ARKit, XR Plug-in Management, and XR Interaction Toolkit. Do not create a competing XR framework.
+- [README.md](README.md): setup, launch, build and test instructions.
+- [docs/requirements.md](docs/requirements.md): product requirements, constraints, scope and acceptance criteria.
+- [docs/design.md](docs/design.md): architecture, data model, interfaces, deployment and rollback.
+- [docs/risks.md](docs/risks.md): single ranked risk register; flag affected risks and do not silently change their status.
+- [CONTRIBUTING.md](CONTRIBUTING.md): team workflow, review rules, testing and Definition of Done.
 
-## Commands
-Check `README.md` and `CONTRIBUTING.md` for verified setup, build, and test commands.
-Unity Editor: use the project version specified above.
-CI workflows:
-- `.github/workflows/ci.yml` — Unity build (`StandaloneLinux64`).
-- `.github/workflows/unity-tests.yml` — PlayMode tests.
+Read the relevant files and code before making changes. Do not duplicate requirements or deployment policy in this file.
 
-Both workflows must be verified on the relevant commit before reporting CI success. A passing local test or GameCI XML result alone does not establish a successful CI run.
+## Architecture and conventions
 
-Do not invent commands or report unverified builds/tests as passing.
+- Preserve shared training and interaction logic across input environments; see the technical design for contracts.
+- `UIEngine` handles the main menu and selection workflow; `UIManager` primarily handles the training interface.
+- Configure machine-specific content through existing data assets and reviewed procedures rather than hardcoding equipment behavior.
+- Prefer standard Unity APIs and existing architecture. Use the selected Unity AR stack for later AR integration; do not build a competing tracking framework.
+- Use standard Unity C# naming conventions. Keep changes focused. Preserve Unity `.meta` files and serialized asset references.
+- Update affected documentation and tests alongside code changes.
 
-## Work
-GitHub Issues are the source of truth for feature assignments and implementation tasks.
-GitHub Projects tracks sprint and Kanban progress.
-Every feature should have an assigned owner and a corresponding issue.
+## Build and test
 
-Follow the branch and pull request workflow in `CONTRIBUTING.md`.
-Default branch: `main`. Merging requires one teammate approval.
+Follow the README and contribution guidelines for commands and test procedures. The retained CI build target is StandaloneLinux64; the Windows standalone release is a separate distribution artifact. Reuse the prior separate GameCI build and PlayMode test workflows for the `Photo Based Interaction` project; new regression coverage for the current training application is pending. Do not report unverified test runs, build success or release status. Run relevant tests and record actual results.
 
-The project partner is the Product Owner and participates in weekly reviews. Record partner decisions and distinguish confirmed requirements from team assumptions.
+## Work and review
 
-Week 10 delivery currently has a provisional plan:
-- Android: Google Play internal testing.
-- iOS: Apple TestFlight external beta testing.
+GitHub Issues are the source of truth for assignments; GitHub Projects tracks work. Use feature/fix branches and reviewed PRs into `main` as described in CONTRIBUTING.md. Never commit directly to main. Do not assume a project manager owns technical implementation.
 
-These platforms have not been partner-approved. See the project documentation and confirm prerequisites before treating this plan as final.
+Ask before adding dependencies, changing architecture or schemas, altering deployment or major project decisions, or using unapproved AI tools. Record partner decisions and distinguish confirmed requirements from proposals.
 
-## Conventions
-- Follow standard Unity C# conventions: `PascalCase` for classes and methods; `camelCase` for local variables.
-- Prefer existing Unity APIs and project architecture over custom implementations.
-- Keep changes focused and consistent with existing repository structure.
-- Update relevant documentation when code behavior, architecture, requirements, or decisions change.
-- Do not treat proposed RFCs or unreviewed designs as adopted decisions.
+## Safety and confidentiality
 
-## Boundaries
-- Always: Inspect existing code and documentation before implementing. Verify changes with available tests and CI. Report exactly what was and was not verified.
-- Ask first: Adding dependencies; changing architecture, schemas, authentication, deployment, or major project decisions; using an unapproved AI tool.
-- Safety: Training procedures, warnings, and machine-operation guidance require appropriate human validation. Never present unreviewed instructions as validated safety procedures.
-- Privacy: Never include partner data, credentials, API keys, meeting notes, or recordings in AI prompts or code. Do not upload partner manuals, SOPs, machine imagery, or restricted materials to AI tools or public repositories without authorization.
-- AI tools: Approved tools are ChatGPT, Claude, and Gemini. Charley Pan (AI Coordinator) must approve additional tools.
-- Never: Commit directly to `main`, fabricate project requirements or implementation status, commit credentials/signing keys, or silently change partner-facing decisions.
+- Never present unreviewed machine operation instructions or simulated safety behavior as validated guidance. Obtain appropriate human expert review against authorized sources.
+- Never implement physical machine control as part of this training-only application.
+- Do not send restricted partner data, manuals, SOPs, imagery, notes or recordings to external tools without authorization. Never expose secrets, credentials, signing keys or identifiable learner records.
+- Do not publicly publish showcase content without authorization. See the design and risk register for current publication boundaries.
+- Approved AI tools: ChatGPT, Claude and Gemini; additional tools require Charley Pan's approval under the recorded team policy. AI-assisted work receives normal human review and testing.
 
 ## Ownership
-- AI coordination and this file: Charley Pan.
-- Project management, sprint coordination, partner decisions, and risk tracking: Owen Koster.
-- Architecture and technical decision documentation: Charley Pan.
-- Build, testing, and CI documentation: Jun Celvin Malit.
-- Feature implementation: Assigned through GitHub Issues; do not assume ownership based on project-management roles.
 
-For detailed team responsibilities and agreements, see the Team Charter.
+Refer to CONTRIBUTING.md and the team charter for coordination roles. Feature ownership is assigned through GitHub Issues. Charley Pan coordinates AI use and this file; Owen Koster coordinates project decisions and risks; Jun Celvin Malit is the recorded CI/test documentation contact. Confirm any changes to these assignments with the team.
