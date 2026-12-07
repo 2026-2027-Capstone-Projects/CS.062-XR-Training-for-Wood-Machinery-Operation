@@ -19,24 +19,24 @@ This document describes the team workflow and its intended checks. A policy is n
 5. Use compatible versions of the selected Unity packages: **AR Foundation**, **Google ARCore XR Plug-in**, **Apple ARKit XR Plug-in**, **XR Plug-in Management**, and **XR Interaction Toolkit**. Manage package versions through the Unity project files; review changes to `Packages/manifest.json` and `Packages/packages-lock.json` in pull requests. 
 6. Follow the [README quickstart](README.md) to launch `Assets/Scenes/Main Scene.unity`. 
 
-Use the standard Unity AR stack for future mobile integration. The fall Windows release plan, distribution status and rollback are maintained in [design](docs/design.md). Public publication of the proposed showcase is not authorized.
+Use the standard Unity AR stack for future mobile integration. The selected fall GitHub Pages channel, Windows fallback, distribution status and rollback are maintained in [design](docs/design.md). Public publication of the proposed showcase is not authorized.
 
 ## 2. Build, testing, lint, and security
 
-The previous CI baseline uses separate GitHub Actions build and test workflows. Retain the Linux build target and update the workflows for the `Photo Based Interaction` Unity project. New tests for the current training application will reuse the Checkpoint 1 PlayMode integration testing and GameCI approach; the earlier prototype test is historical evidence only.
+The current CI configuration uses separate GitHub Actions build and PlayMode test workflows for `Photo Based Interaction/`. Both workflows are reported passing as of December 6, 2026. Final PRs are pending; record the passing checks again at the named submission commit. The earlier prototype raycast test is historical evidence only.
 
 | Check | How to run / where enforced | Current evidence or limitation |
 | --- | --- | --- |
-| Unity Linux build | `.github/workflows/ci.yml`, `game-ci/unity-builder@v4`, `StandaloneLinux64` | Retained target; verify updated project path and green run at named commit. |
-| Unity automated tests | `.github/workflows/unity-tests.yml`, `game-ci/unity-test-runner@v4`, PlayMode | New training regression tests and updated `Photo Based Interaction` project path pending. Run PlayMode tests on every PR and upload test results. |
-| Local testing | Unity: Window > General > Test Runner > PlayMode | Run all applicable implemented PlayMode tests. |
+| Unity Linux build | `.github/workflows/ci.yml`, `game-ci/unity-builder@v4`, `StandaloneLinux64` | Local and CI builds reported passing; record green run at submission SHA. |
+| Unity automated tests | `.github/workflows/unity-tests.yml`, `game-ci/unity-test-runner@v4`, `projectPath: Photo Based Interaction`, `testMode: playmode` | Smoke and Training Engine regression tests reported passing; results uploaded from `artifacts/playmode` using an explicit path. |
+| Local testing | Unity: Window > General > Test Runner > PlayMode | Run all tests; verify a normal Linux player build when changing assemblies or test dependencies. |
 | Lint / static analysis | Visual Studio built-in analysis plus human review | No separate automated lint gate confirmed. |
 | Confidentiality and security | PR review for secrets, signing keys, licensing and restricted partner material | No automated security workflow confirmed. |
-| Manual smoke test | Run affected Unity scene and standalone development build | Exercise relevant modes, interactions, state transitions and results. |
+| Manual smoke test | Run affected Unity scene and relevant Web preview or standalone development build | Exercise relevant modes, interactions, state transitions and results; test browser loading/input and logging where applicable. |
 
-Commit test scripts, assembly definitions (`.asmdef`), and relevant Unity `.meta` files alongside production changes.
+Maintain separate application runtime and PlayMode test assemblies. The test assembly references runtime code and NUnit; runtime code must not reference NUnit or test assemblies. Do not manually enable test-only scripting defines for normal player builds. Commit test scripts, assembly definitions (`.asmdef`), and relevant Unity `.meta` files alongside production changes.
 
-**Regression demonstration:** Once a new training test passes, temporarily break the production behavior it covers on an isolated branch (for example, allow an incorrect action to advance the current step). Keep the test assertion unchanged, record the failed CI run, restore the code and record a passing run. Do not merge deliberately broken behavior.
+**Regression demonstration:** Earlier failed CI runs provide evidence of configuration-failure detection and recovery, not a failed application assertion. Capture a separate production-code regression on an isolated branch (for example, allow an incorrect action to advance the current step). Keep the test assertion unchanged, record the failed CI run and failing test, restore the code and record a passing run. Do not merge deliberately broken behavior. This evidence is pending.
 
 Require a teammate approval and successful build/test checks before merging. Verify actual ruleset enforcement and check names after updating the workflows; a planned gate is not an enforced gate.
 
@@ -92,9 +92,9 @@ Owen Koster coordinates project management; Charley Pan is AI Coordinator and ar
 
 ## 8. Distribution, staging and rollback
 
-- Exercise changes in the Unity Editor and standalone development builds before distributing a Windows release. Linux remains the CI build target.
-- Proposed fall distribution: a complete Windows build ZIP via GitHub Releases, starting with `v0.0.1`. Record the source SHA and independent outside-team run. Confirm the revised channel with the partner or mentor before claiming deployment acceptance.
-- Preserve previous known-good build artifacts and tags; mark a faulty release and redistribute the prior working version, or correct/revert and build a new candidate if none exists. Do not silently move release tags.
+- Exercise changes in the Unity Editor, authorized local Web previews and standalone development builds before distributing either player. Linux remains the CI build target.
+- Selected fall distribution: Unity Web on GitHub Pages. Record the actual URL, publishing workflow/source, authorization and visibility, source SHA, and an outside-team browser scenario run. The Windows build remains a fallback, not the selected channel. Confirm the applicable course criterion before claiming deployment acceptance.
+- Preserve known-good Web artifacts, deployment records, Windows ZIPs and tags; redeploy the prior authorized Web artifact or revert and rebuild through reviewed PRs. Disable faulty or unauthorized hosting if necessary. Mark a faulty Windows release and redistribute the prior working version, or correct/revert and build a new candidate if none exists. Do not silently move release tags.
 - Review changes to procedure and safety rules, logging schemas, dependencies, release configuration and publication access through PRs. Obtain appropriate expert validation for machine-specific safety content.
 - Develop and test the showcase within authorized access boundaries; do not publish publicly without permission.
 - See [technical design](docs/design.md) for the deployment decision and [risk register](docs/risks.md) for dependencies.

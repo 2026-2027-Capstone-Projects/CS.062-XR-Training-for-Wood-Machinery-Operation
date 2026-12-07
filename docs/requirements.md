@@ -1,11 +1,11 @@
 # Project Requirements — Wood-Processing Machine XR Training System
 
-**Status:** Living document; draft for Fall 2026, Week 10 repository checkpoint  
+**Status:** Living document; draft for Fall 2026, Week 10 repository checkpoint; revised December 6, 2026  
 **Product owner:** Raffaele De Amicis  
 **Initial machine:** Weinig RF Edge-Bonded Press, RH 197  
 **Project manager:** Owen Koster
 
-> **Status key:** Implemented in source = functionality present in the supplied December 4 C# scripts; demonstrated = reported completed and shown to the Product Owner; planned = not yet verified as implemented; pending validation = machine-specific or deployment acceptance remains outstanding. These statuses do not establish compilation, successful CI, or deployment at the checkpoint commit. Acceptance criteria below describe intended behavior, not necessarily passed tests.
+> **Status key:** Implemented in source = functionality present in the supplied December 4 C# scripts or subsequently reported implementation; demonstrated = reported completed and shown to the Product Owner; planned = not yet verified as implemented; pending validation = machine-specific or deployment acceptance remains outstanding. Local Linux build and both CI workflows are reported passing as of December 6, 2026. These results do not establish final-commit verification or deployment acceptance. Acceptance criteria below describe intended behavior, not necessarily passed tests.
 
 ## 1. Problem and context
 
@@ -23,9 +23,9 @@ The subsequent project brief established a photo-based trainer as the initial ve
 
 The team implemented the shared procedural training system and photo-based interaction module using desktop computer and projector scenarios. The Product Owner reviewed and accepted these demonstrations as substitutes for the Weinig-specific fall prototype. The final Weinig training and machine-registered AR objectives remain unchanged.
 
-The application was demonstrated live to the course professor; a recorded demonstration and working Windows build were provided through GitHub. The proposed revised fall distribution channel is GitHub Releases, beginning with pre-release `v0.0.1`. See `docs/design.md` for release and rollback details. Channel agreement, the release-to-commit association and outside-team installation/run evidence remain to be recorded. Acceptance of the demonstrated content does not, by itself, establish deployment.
+The application was demonstrated live to the course professor; a recorded demonstration and working Windows build were provided through GitHub. A Unity Web build has also been produced. As of December 6, GitHub Pages is the selected fall distribution channel, with Windows retained as a fallback. Final integration PRs are pending. Local Linux and GitHub Actions build/test runs are reported passing. The exact hosted URL, authorized access, build-to-commit association and outside-team execution remain to be evidenced. See `docs/design.md`. Acceptance of the demonstrated content does not, by itself, establish deployment.
 
-The Product Owner also requested a project showcase webpage by the end of the following week (December 11, 2026, interpreted from the reported request). GitHub hosting was suggested by the Product Owner; GitHub Pages is the proposed implementation. This is an additional deliverable, not an agreed Week 10 checkpoint requirement. The demonstration format remains open. Public publication has not been authorized; develop and test the webpage within authorized access boundaries until permission is granted.
+The Product Owner also requested a project showcase webpage by December 11, 2026. GitHub Pages is the selected host for the Unity Web demo, which can serve as part of the showcase. The full showcase is an additional deliverable, not an agreed Week 10 checkpoint requirement. Its completeness, hosted access and publication permissions remain to be verified. Public publication of restricted partner material is not authorized.
 
 ## 2. Stakeholders and users
 
@@ -58,7 +58,7 @@ Requirement IDs from Checkpoint 1 are retained. FR-01 and FR-02 are refined to r
 | FR-14 | Provide Exploration, Guided and Assessment modes. | Exploration presents component descriptions without progressing a procedure; Guided supports hints and corrective feedback; Assessment restricts assistance and records performance using the same step validation rules. | Implemented in source; final assessment policy and scoring pending. |
 | FR-15 | Support usable photo-based interaction and recovery. | On supported devices, learners can navigate between authored views, pan and zoom, select intended components, retry an incorrect action and restart a procedure. Camera gestures and UI clicks must not accidentally submit machine actions. | Desktop and touch input logic implemented in source; device and interaction tests pending. |
 | FR-16 | Provide machine-registered mobile AR guidance. | At least one approved real-machine reference is recognized, guidance is displayed at the intended location, loss of tracking is handled gracefully, and the same procedure logic is reused without duplicating training rules. | Required final milestone; integrated implementation planned. Earlier XR demos are proof of concept only. |
-| FR-17 | Provide a project showcase webpage. | Stakeholders can access a webpage that explains the project, shows a demonstration of the application and accurately communicates progress. | Partner-requested for the end of next week; GitHub Pages proposed. Demonstration format and release links are to be confirmed; public publication is not authorized. |
+| FR-17 | Provide a project showcase webpage. | Stakeholders can access a webpage that explains the project, shows a demonstration of the application and accurately communicates progress. | Partner-requested for December 11; Unity Web build produced and GitHub Pages selected. Showcase completeness, URL and authorized access are unverified; public publication of restricted materials is not authorized. |
 
 ### Current implementation
 
@@ -82,8 +82,8 @@ The desktop and projector scenarios are development fixtures accepted by the Pro
 | NFR-01 | Architecture is modular, maintainable and suitable for future training and research. | Confirm a new procedure or input module reuses common validation, interaction and session logic. |
 | NFR-02 | Machine-specific instructions and simulated safety behavior are accurate and reviewed. | Trace each implemented training step and warning to an authorized SOP reference; obtain equipment expert review before release. |
 | NFR-03 | Instructions, feedback, layouts and navigation are understandable and accessible to learners. | Evaluate legibility, contrast, touch-target size, navigation, error recovery and comprehension on supported devices with representative users. |
-| NFR-04 | Builds and automated tests are reproducible. | CI builds the current project and runs meaningful tests on every PR; both pass at the named commit. Demonstrate a production-code regression that causes an unchanged test to fail. The current training application needs new PlayMode integration tests using the Checkpoint 1 GameCI approach; the Linux build target is retained. Update workflows for the `Photo Based Interaction` Unity project and verify required checks and results. |
-| NFR-05 | Builds can be delivered through a documented distribution channel and run on supported outside-team devices. | Confirm the course walking-skeleton channel in `docs/design.md`, install a versioned build from that channel outside the team, and retain evidence. Final AR release must identify supported phones/tablets, operating systems and installation steps. |
+| NFR-04 | Builds and automated tests are reproducible. | CI builds the current project and runs meaningful tests on every PR; both pass at the named commit. Demonstrate a production-code regression that causes an unchanged test to fail. Current status: dedicated PlayMode regression suite implemented; local Linux build and both GitHub Actions workflows reported passing. Prior failed CI runs demonstrate configuration-failure detection and recovery. Final PRs, required-check verification at submission SHA and deliberate regression evidence remain pending. |
+| NFR-05 | Builds can be delivered through a documented distribution channel and run on supported outside-team devices. | Confirm the course walking-skeleton channel in `docs/design.md`; an outside-team user exercises the authorized hosted Web build or installs and runs the versioned Windows alternative, as agreed with the partner/mentor and course requirements. Retain URL, source SHA and run evidence. Final AR release must identify supported phones/tablets, operating systems and installation steps. |
 | NFR-06 | Session data is suitable for analysis without unnecessary personal information. | Inspect exported records, verify save/retrieval behavior, and agree access, retention, anonymization and any applicable institutional review requirements before research data collection. |
 | NFR-07 | AR tracking is sufficiently reliable for contextual guidance. | Test visibility, alignment and acquisition/loss/recovery of the approved reference on stated devices; agree a measurable tracking threshold and test protocol. |
 | NFR-08 | The showcase does not disclose restricted project material. | Verify permission and attribution before publishing machine photographs, SOP-derived content or other restricted materials. |
@@ -105,8 +105,8 @@ The desktop and projector scenarios are development fixtures accepted by the Pro
 - Unity 6.6 (6000.6.5f1) remains the selected editor version. The Unity project resides in `Photo Based Interaction/` directly under the repository; verify `Photo Based Interaction/ProjectSettings/ProjectVersion.txt` at the submission commit. Startup scene: `Assets/Scenes/Main Scene.unity` relative to the project. Normal use does not transition between Unity scenes.
 - Use reusable Training, Interaction and UI Engines, ScriptableObject content definitions, prefab-authored photo anchors, a photo catalog and local JSON session logging.
 - Use Unity's standard AR Foundation/ARCore/ARKit/XR Plug-in Management/XR Interaction Toolkit stack where appropriate rather than a custom tracking framework. Verify actual package versions and provider configuration.
-- Use GitHub for source control, issue tracking and CI; GitHub Pages is proposed for the showcase.
-- Use a Windows standalone build via GitHub Releases (`v0.0.1` proposed) for the fall walking skeleton, pending confirmation of the revised channel with the partner or mentor. The November 1 Google Play internal testing and TestFlight external beta proposal is historical; neither mobile channel is a current commitment. See `docs/design.md`.
+- Use GitHub for source control, issue tracking and CI; GitHub Pages is the selected Web demo distribution channel, subject to authorization.
+- Deliver the fall walking skeleton through an authorized Unity Web build on GitHub Pages; retain the Windows standalone build as a fallback. Confirm the applicable course criterion and authorized access. The November 1 Google Play internal testing and TestFlight external beta proposal is historical; neither mobile channel is a current commitment. See `docs/design.md`.
 
 ## 6. Success measures and milestone distinction
 
@@ -128,7 +128,7 @@ The following acceptance measures follow the Product Owner's project brief and d
 
 The implemented photo-based training system exercises the end-to-end interaction, procedure validation, simulated states, feedback and results workflow. The desktop and projector scenarios are the partner-accepted substitutes for the planned Weinig-specific fall scenario.
 
-Course deployment acceptance is separate: the build must be tied to the named checkpoint commit and delivered through the documented, agreed channel to a device outside the team, or meet an instruction-team-approved equivalent. The proposed channel is GitHub Releases with a Windows `v0.0.1` pre-release. Record the release link, exact build commit, channel agreement and external run evidence before claiming deployment. The showcase webpage request does not by itself change this requirement.
+Course deployment acceptance is separate: the build must be tied to the named checkpoint commit and meet the documented channel and applicable course criterion. The selected fall channel is GitHub Pages. Record the hosted URL, exact build commit and successful outside-team browser run; confirm authorization and that browser delivery satisfies the applicable checkpoint category. Windows is a fallback only if the selected channel cannot be used. The showcase request alone is not deployment approval.
 
 ### Proposed Definition of Shipped success metrics
 
@@ -159,9 +159,9 @@ No team-approved success metrics have been established. The following are draft 
 | Which additional procedures and safety/familiarization content should be included beyond §8.1? | Product Owner; Owen Koster coordinates | Prioritized and reviewed backlog. |
 | What constitutes an assessment pass, what assistance is allowed, and what timing and logging details are needed? | Product Owner and technical team | Approved acceptance and data requirements. |
 | What current scene, configured machine assets, package versions, test coverage and CI results correspond to the checkpoint commit? | Technical owners via GitHub Issues | Verified source, scene, build and test evidence. |
-| Has the Windows GitHub Releases channel been agreed, and has an outside-team user installed and run the release? | Owen Koster | Dated agreement and release/install/run evidence. |
+| Does the selected GitHub Pages channel satisfy the course deployment criterion, is access authorized, and has an outside-team user run the hosted build? | Owen Koster | Authorized URL, deployment provenance, source SHA and external run evidence. |
 | Which devices, OS versions, reference targets and tracking metrics support the final AR delivery? | Product Owner and AR technical owner | Supported device list and agreed tracking test protocol. |
-| What authorization is required for public publication of the showcase, and is a live browser demo required? | Owen Koster / Product Owner | Recorded permission and webpage scope. |
+| What authorization is required for public publication of the showcase, and what remaining showcase content is required beyond the Web demo? | Owen Koster / Product Owner | Recorded permission and webpage scope. |
 | What are the session data access, retention and user evaluation requirements? | Owen Koster / Product Owner | Agreed data-handling and evaluation plan. |
 
 ## 9. Sources of truth and change management
