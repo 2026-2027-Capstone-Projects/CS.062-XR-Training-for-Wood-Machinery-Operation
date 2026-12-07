@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7015384169237541800
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6857509853986231469}
+  - component: {fileID: 1604690192581849193}
+  - component: {fileID: 7989453532803657381}
+  - component: {fileID: 4806181681873926977}
+  - component: {fileID: 4034761783886331547}
+  m_Layer: 0
+  m_Name: SimulationManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6857509853986231469
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7015384169237541800}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1604690192581849193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7015384169237541800}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335d6f356316ab344aaf6bbfb6f20cd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InteractionModule
+  trainingManager: {fileID: 7989453532803657381}
+--- !u!114 &7989453532803657381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7015384169237541800}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc71dda83e7d531418144ed239ee988c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrainingManager
+  startingMachine: {fileID: 11400000, guid: 972d0c773095dda46973406371dcb9b7, type: 2}
+  startingProcedure: {fileID: 11400000, guid: b0e19b301d91f2643b83f6935e12014a, type: 2}
+  startingMode: 1
+  startOnPlay: 0
+--- !u!114 &4806181681873926977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7015384169237541800}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20b971dbe755a4e449e61b5b809cb88e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIManager
+  trainingManager: {fileID: 7989453532803657381}
+  interactionModule: {fileID: 1604690192581849193}
+  instructions: {fileID: 0}
+  feedback: {fileID: 0}
+  progress: {fileID: 0}
+  controlPanel: {fileID: 0}
+  controlTitle: {fileID: 0}
+  controlDescription: {fileID: 0}
+  actionContainer: {fileID: 0}
+  actionButtonPrefab: {fileID: 3286606782817530236, guid: 87643517fd5982b4fa3f1041a20df212, type: 3}
+  hintButton: {fileID: 0}
+  summary: {fileID: 0}
+--- !u!114 &4034761783886331547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7015384169237541800}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3bceb46c5c3b24e6e90831f150c7baa6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIEngine
+  mainMenuPanel: {fileID: 0}
+  trainingPanel: {fileID: 0}
+  interactionModule: {fileID: 1604690192581849193}
+  procedureListParent: {fileID: 0}
+  procedureButtonPrefab: {fileID: 815207108781618610, guid: 93c3172982f7e403dbb7334a5d5f5a62, type: 3}
+  procedures:
+  - {fileID: 11400000, guid: b0e19b301d91f2643b83f6935e12014a, type: 2}
+  onProcedureSelected:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 7989453532803657381}
+        m_TargetAssemblyTypeName: TrainingManager, Assembly-CSharp
+        m_MethodName: StartTraining
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  selectedMachine: {fileID: 0}
+  trainingManager: {fileID: 7989453532803657381}

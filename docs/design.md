@@ -1,13 +1,13 @@
 # Technical Design — Weinig RF Press Training System
 
 **Project:** OSU CS 461 Capstone, CS.062 — XR Training for Wood Machinery Operation  
-**Status:** Fall Week 10 draft, revised 2026-12-05; based on December 4 scripts and reported demonstrations. Verify against the submission commit.  
-**Stack:** Unity 6.6 (6000.6.5f1), C#. Unity project resides in `Photo Based Interaction/` directly under the repository (`Assets/`, `Packages/`, `ProjectSettings/`). Startup scene: `Assets/Scenes/Main Scene.unity` relative to the Unity project.  
+**Status:** Revised 2026-12-02 — data-driven photo-training implementation baseline; Unity integration and acceptance tests remain to be verified.  
+**Stack:** Unity 6.6 (6000.6.5f1), C#. Existing Unity project reported at `Unity Project Files/Demo Interactive Application/` (**verify in repository**).  
 **Primary specifications:** *Mobile Augmented Reality Training for the Weinig RF Edge-Bonded Press — Student Project Brief and Development Roadmap* (November 19, 2026) and *Interactive Photo-Based Training for the Weinig RF Edge-Bonded Press — Detailed Usage Scenario*.  
 **Domain authority:** Weinig RF edge-bonded press SOP, revision 3, header dated 03/04/2025; validate approval/current revision and safety-related instructional content with the equipment expert.  
 **Project management:** Student team owns implementation, testing, documentation, and backlog; faculty supervisor is Product Owner.
 
-> **Implementation status:** The supplied December 4 C# source implements the shared procedural training, photo presentation, menus, UI and local JSON logging. Desktop computer and projector demonstrations were accepted by the Product Owner. The application was demonstrated to the professor, with a recorded demo and working Windows build provided through GitHub. Scenes, serialized assets, test results, release commit and external installation have not been independently verified.
+> **Implementation status:** The December 2 rebuild supplies C# source for the shared training system, photo presentation and generic UI. The team is configuring a desktop-PC photo prototype, including fan and GPU interaction points. Compilation, end-to-end training, mobile testing and Weinig acceptance are not established by this document. Earlier editor, AR and VR demos are separate evidence.
 
 ## 1. System context and requirements
 
@@ -31,17 +31,13 @@ The first complete scenario is **simulated startup, SOP §8.1**, using the six s
 
 **Scope boundaries:** A full 3D reconstruction, full VR trainer, continuous recognition of all machine parts, moving-control tracking, and automatic sensing of the physical machine are **not required** for the baseline delivery. Prior 3D scanning and Quest 2 research may remain as optional future work. Training supplements but does not replace approved SOPs, supervision, or machine operation authorization.
 
-## 2. Current implementation and earlier prototypes
+## 2. Reported starting point (verify before integration)
 
-The current photo-based application replaces the earlier object-selection and transform-editing prototype as the fall training deliverable. Earlier editor, mobile AR and Quest 2 demonstrations are proof-of-concept work, not integrated Weinig training or AR acceptance evidence.
+Earlier prototype work included Unity editor raycast selection (`InputMaster`, `Interactable.OnInteract()`), TextMeshPro translation/rotation controls, Android and iOS AR demonstrations, and a Meta Quest 2 VR button/callback demonstration. These are **not yet evidence of an integrated SOP-driven training product**. The reported `InputMaster` implementation selects via a camera raycast, does not automatically clear selection on a raycast miss, and could repeatedly call `OnInteract()` if input is held; adapt or replace that behavior rather than assuming it is safe for procedural action events.
 
-The December 4 script snapshot contains `TrainingManager`, `InteractionModule`, `UIEngine`, `UIManager`, `PhotoManager`, `PhotoInputModule`, and their data definitions. The desktop and projector scenarios demonstrate reuse of the training architecture. The snapshot does not contain serialized scene/asset configuration or tests; verify those against the checkpoint commit. The team confirms that `Main Scene.unity` is the startup scene and normal use does not change Unity scenes; the menu, training panels and photo views are managed within this scene. `DUPESampleScene.unity` is also present but is not the specified startup scene. Session logging is implemented in the supplied scripts and remains in review (issue #37).
+Existing GitHub Actions reportedly include separate Unity build and PlayMode test workflows (`.github/workflows/ci.yml` and `.github/workflows/unity-tests.yml`). The existing raycast-selection test covers an editor interaction, not the procedural Training Engine. **Verify workflow status, package versions, build paths, and current scene behavior on the integration branch.**
 
-Project board snapshot (December 5): architecture review [#32](https://github.com/2026-2027-Capstone-Projects/CS.062-XR-Training-for-Wood-Machinery-Operation/issues/32), training modes [#34](https://github.com/2026-2027-Capstone-Projects/CS.062-XR-Training-for-Wood-Machinery-Operation/issues/34), Training Engine [#35](https://github.com/2026-2027-Capstone-Projects/CS.062-XR-Training-for-Wood-Machinery-Operation/issues/35) and Interaction System [#36](https://github.com/2026-2027-Capstone-Projects/CS.062-XR-Training-for-Wood-Machinery-Operation/issues/36) are marked Done. Android/iOS QR-anchor demonstrations [#29](https://github.com/2026-2027-Capstone-Projects/CS.062-XR-Training-for-Wood-Machinery-Operation/issues/29) and [#28](https://github.com/2026-2027-Capstone-Projects/CS.062-XR-Training-for-Wood-Machinery-Operation/issues/28) are also marked Done; these are standalone XR proofs of concept. Session logging [#37](https://github.com/2026-2027-Capstone-Projects/CS.062-XR-Training-for-Wood-Machinery-Operation/issues/37) is in review, and CI tests [#26](https://github.com/2026-2027-Capstone-Projects/CS.062-XR-Training-for-Wood-Machinery-Operation/issues/26) are in the backlog. Board status is not a substitute for verifying the submission commit.
-
-The Checkpoint 1 CI build and PlayMode workflows are the previous baseline. The current training application needs new automated tests. Retain the Linux CI build target and update the workflows for the `Photo Based Interaction` project; verify execution on the submission commit.
-
-## 3. System Architecture
+## 3. Proposed System Architecture
 
 The application uses a modular, data-driven architecture to support different training environments while keeping core logic reusable. Three core modules remain: Training Engine, Interaction Engine and UI Engine. Photo presentation is the first replaceable environment; AR is a later integration. Machine-specific information is configured in Unity assets rather than implemented in machine-specific scripts.
 
@@ -68,7 +64,7 @@ flowchart TD
 
 **Interaction Engine:** Processes a logical `MachineComponent` independently of its representation or input source. Direct actions are passed to the Training Engine; multi-position controls request the UI Engine to present available actions. UI callbacks are routed through the Interaction Engine. Exploration requests information and does not modify training state. The engine tracks a temporary component selection, not the state of the physical or simulated machine.
 
-**UI Engine:** Manages instructions, component information, feedback, progress, hints and session summaries. A reusable action panel generates a button for each configured action. The UI sends actions back through the Interaction Engine and does not determine correctness. `UIEngine` handles the main menu, builds the mode dropdown and machine/procedure buttons, starts sessions, and switches between menu and training panels. `UIManager` handles the training interface, including instructions, feedback, hints, progress, control panels and summaries. `TrainingMenu` also exists in the supplied source; its scene usage has not been verified.
+**UI Engine:** Manages instructions, component information, feedback, progress, hints and session summaries. A reusable action panel generates a button for each configured action. The UI sends actions back through the Interaction Engine and does not determine correctness. A generic menu can select a machine, procedure and training mode.
 
 **Input Modules:** Replaceable modules capture photo-based, AR or VR input and forward a logical component reference through a common method. The photo input module handles tap detection, UI filtering, collider raycasts, single-finger pan and pinch zoom. Future AR modules will resolve tracked interaction points to the same component assets.
 
@@ -125,7 +121,7 @@ A neutral tap, drag or pinch does not submit an action. An incorrect selection i
 
 **Guided:** Users complete an ordered procedure with instructions, retries, feedback and configurable hints. The environment may navigate to the relevant photograph. Highlights are available on hint request (or may be configured to remain on).
 
-**Assessment:** Users complete the same procedure with restricted assistance. The current UI still displays step instructions and progress. Incorrect actions are logged with their internal error classifications, but the default feedback does not disclose the correct answer. Highlights and hints are disabled. Automatic navigation is optional (`autoNavigateAssessment`); leave it disabled for independent assessment unless the approved assessment design requires otherwise. Completion does not establish operational competence.
+**Assessment:** Users complete the same procedure with restricted assistance. Incorrect actions are logged with their internal error classifications, but the default feedback does not disclose the correct answer. Highlights and hints are disabled. Automatic navigation is optional (`autoNavigateAssessment`); leave it disabled for independent assessment unless the approved assessment design requires otherwise. Completion does not establish operational competence.
 
 ### Simulated state and presentation
 
@@ -151,7 +147,7 @@ The shared contract uses a Unity asset reference at runtime and stable string ID
 
 ### Generic UI and photo authoring
 
-The Canvas remains active and owns `UIManager`; its instructions, progress, feedback, control title/description, action container, hint button and summary text are reusable. The control panel creates a standard TextMeshPro Button prefab per available action at runtime. Leave prefab `OnClick` empty; configure a layout group and preferred button height. In Assessment mode the action panel suppresses the component description. The summary text is hidden and cleared on session start and shown on scenario completion. The UI closes previous controls, removes obsolete action buttons, and brings the control panel to the front when opening it.
+The Canvas remains active and owns `UIManager`; its instructions, progress, feedback, control title/description, action container, hint button and summary text are reusable. The control panel creates a standard TextMeshPro Button prefab per available action at runtime. Leave prefab `OnClick` empty; configure a layout group and preferred button height. In Assessment mode the action panel suppresses the component description. The baseline produces summary text, not an automatically opened summary panel or a styled results dashboard.
 
 Each `PhotoView` prefab contains a SpriteRenderer, manually positioned BoxCollider anchors with `InteractableObject` and optional highlight children, and optional `PhotoStateVisual` overlays. The `PhotoCatalog` contains the initial view, directional navigation links and optional procedure/step-to-view mappings. `PhotoManager` instantiates the selected prefab, assigns its image to `PhotoInputModule`, refreshes state visuals and highlights, and invalidates selection when changing views. Pan and zoom move the orthographic camera, not the anchors. No photo data is required by the Training Manager.
 
@@ -161,19 +157,19 @@ In Guided mode, `alwaysHighlightGuided` controls whether the expected component 
 
 ### Machine authoring
 
-Create one `MachineDefinition` per machine, a `MachineComponent` per logical control, and one `TrainingProcedure` per ordered exercise. Steps are inline serializable entries with `stepID`, `stepDescription`, `expectedComponent`, `expectedAction`, `requiredStates`, `setStates`, `clearStates`, `verificationStep`, and `hints`. Component actions and state flags use exact, case-sensitive strings. The component holds no procedure links or spatial transforms. Use Unity prefab editing to place anchors and reference shared component assets. Register the machine in the active menu (`UIEngine` handles the main menu; verify serialized scene wiring) and its catalog with `PhotoManager`. Standard machine additions are designed to require asset configuration rather than new machine-specific C# or scenes.
+Create one `MachineDefinition` per machine, a `MachineComponent` per logical control, and one `TrainingProcedure` per ordered exercise. Steps are inline serializable entries with `stepID`, `stepDescription`, `expectedComponent`, `expectedAction`, `requiredStates`, `setStates`, `clearStates`, `verificationStep`, and `hints`. Component actions and state flags use exact, case-sensitive strings. The component holds no procedure links or spatial transforms. Use Unity prefab editing to place anchors and reference shared component assets. Register the machine with `TrainingMenu` and its catalog with `PhotoManager`. Standard machine additions require no new C# or scene.
 
 ### Runtime state and session results
 
-`TrainingManager` initializes simulated state flags from the selected procedure. Only validated actions change flags or advance the ordered list. The same control can occur in multiple steps; success is determined against the active step and its prerequisites. Incorrect selections/actions are rejected and recorded without altering the simulation. Asset definitions are not modified during a session. Session data records machine/procedure/session IDs, mode, UTC session start/end timestamps, per-step completion, attempts, errors, hints, timing and events. Events include expected and actual component/action IDs, event type, outcome and relative elapsed seconds. Exploration selections are also logged. Successful scenario completion and explicit session end call `SaveSession()` to export local JSON under `Application.persistentDataPath/TrainingSessions`. Manual saves and application pause can also save an in-progress session; quit ends a running session. Save errors are logged and the save method returns null. Verify export and retrieval in actual builds. There is no learner account service or centralized analytics. Session retention and privacy requirements remain open.
+`TrainingManager` initializes simulated state flags from the selected procedure. Only validated actions change flags or advance the ordered list. The same control can occur in multiple steps; success is determined against the active step and its prerequisites. Incorrect selections/actions are rejected and recorded without altering the simulation. Asset definitions are not modified during a session. Session data records machine/procedure/session IDs, mode, timestamps, per-step completion, attempts, errors, hints, timing and events. Successful scenario completion calls `SaveSession()` to export local JSON under `Application.persistentDataPath/TrainingSessions`; export failures must be tested. There is no learner account service or centralized analytics. Session retention and privacy requirements remain open.
 
-### Desktop and projector validation fixtures
+### PC validation fixture
 
-The desktop computer and projector scenarios were accepted by the Product Owner as alternatives to the Weinig-specific fall scenario. They exercise the shared training architecture without requiring reviewed press-specific behavior. The PC authoring plan uses front, left, right, rear and top views, fan/GPU familiarization, and a startup exercise involving the rear PSU control and top power button. Exact configured component IDs, steps, photo mappings and projector content must be checked against the serialized assets; the source snapshot alone does not establish them.
+The PC is a development fixture for generic functionality, not the target product. It uses five independently authored views (front, left, right, rear, top) and an initial front view. Fan and GPU are information-only components. The rear PSU switch is a multi-position component (`off`, `on`), with a two-step startup procedure: confirm the pictured PSU is ON (`psu-on` initial state; `verify-psu` sets `psu-verified`), then press the top power button (`press-power`, action `press`, requires `psu-on` and `psu-verified`, sets `pc-powered-on`). The verification is simulated; the software cannot sense the physical PSU. Test the power button first, the incorrect PSU answer, a correct answer, and completion; test fan/GPU exploration and rejection during unrelated training steps. Empty step-photo mappings allow independent navigation; optional rear/top mappings demonstrate automatic guidance. No machine-specific C# should be required. A separate component-identification exercise can reuse the same anchors if fan/GPU are configured as `DirectAction` with `identify`. The team has reported adding the fan and GPU anchors; remaining configuration and full test results are not confirmed.
 
 ## 6. Required initial scenario and content traceability
 
-**Target Weinig vertical slice (winter development following the accepted desktop and projector demonstrations):** A photo-based learner journey with (1) exploration of reviewed press controls and parts and (2) the complete simulated startup procedure from SOP §8.1 in guided training. Assessment reuses that procedure with fewer hints. The six procedural steps in the professor's brief, subject to exact SOP verification, are:
+**Target Weinig vertical slice (after generic PC validation):** A photo-based learner journey with (1) exploration of reviewed press controls and parts and (2) the complete simulated startup procedure from SOP §8.1 in guided training. Assessment reuses that procedure with fewer hints. The six procedural steps in the professor's brief, subject to exact SOP verification, are:
 
 1. Identify rear main-power control and simulate activation.
 2. Identify and verify the emergency-stop control and ready state.
@@ -185,8 +181,6 @@ The desktop computer and projector scenarios were accepted by the Product Owner 
 Each step must have a documented **identification or simulated-operation action**, prerequisites, incorrect/out-of-order action handling, and completion rule. Before entering a procedure, learners can tap documented hotspots to see what the corresponding control or part is and what it does. They should then be able to finish the guided startup, make and recover from at least one procedural error, complete an assessment attempt, and obtain a session summary.
 
 **SOP-to-training traceability matrix:** Maintain a separate expanding document linking SOP section/page/figure/step and feature description → learner interaction → engine rule or explanation → expected response → test/verification → expert clarification/status. Build it **concurrently with training content**; it is **not** a runtime dependency and does not block dummy-procedure architecture tests. The startup scenario is the first section to map. Collect and prioritize unresolved questions for the equipment expert before using any ambiguous step as finalized training guidance.
-
-The preliminary SOP §8.1 definition maps five logical components to six ordered steps using required, set and cleared states. Finalize the definitions after winter expert consultation. Outstanding questions concern the VPN Connection key in step 1, the green SIMATIC control description, the step 6 blue RF verification indicator description, and the initial emergency-stop state. Do not treat draft definitions as reviewed machine instructions.
 
 Additional possible modules (prioritized with Product Owner): safety/familiarization, lumber preparation, configuration, adhesive preparation, press operation, unloading/shutdown. Completeness and validated accuracy take priority over superficial broad coverage.
 
@@ -202,29 +196,15 @@ Use **marker/image-target anchoring first** on a safe designated reference near 
 
 For platform AR, use the team's selected Unity tooling as appropriate: AR Foundation, ARCore XR Plug-in (Android), ARKit XR Plug-in (iOS), XR Plug-in Management and XR Interaction Toolkit. Confirm the installed compatible package versions and enabled providers in the project. Avoid creating a custom replacement XR tracking framework.
 
-### Fall walking skeleton deployment
+### Delivery and device support
 
-The November 1, 2026 proposal for Google Play internal testing and TestFlight external beta was provisional and not approved at Checkpoint 1. The photo-first development direction and accepted desktop/projector scenarios supersede that working fall scope. The proposed revised distribution target is a Windows standalone build through GitHub Releases, starting with pre-release `v0.0.1`. Confirm this channel with the partner or mentor before claiming the course deployment criterion.
+**Supported target device models/OS versions and distribution channels remain to be confirmed.** The brief requires compatible smartphones/tablets and documented, reproducible installation/test steps; it does not prescribe Google Play, TestFlight, or a Quest build. The previous (2026-11-01) proposal for Google Play internal testing and TestFlight external beta is a **historical provisional distribution plan**, not an approved product requirement. Reassess it with the Product Owner against the photo-first milestone, actual term calendar, signing/account availability and external-tester expectations. No store release is claimed as completed.
 
-A working Windows build, recorded video and live professor demonstration are reported. Publish the complete Windows build directory as a ZIP with release notes and the tag pointing to the exact source commit used to produce the build. Record the release URL, commit SHA, build architecture, and a successful download/extraction/launch and training run by someone outside the team. Do not claim a release exists or an external installation passed before recording evidence. Access is limited to authorized recipients.
+Original project build choices: Unity 6.6 (6000.6.5f1), C#, Unity Build Profiles, Android/iOS Build Support, and a macOS/Xcode system for signed iOS player builds. Record confirmed devices, package versions, provider settings, exact build steps and distribution path after verification. Quest 2/VR and full 3D content remain optional extensions, not dependencies.
 
-### Project showcase webpage
+## 8. Implementation sequence and verification plan
 
-The Product Owner requested a webpage showing the project, demonstrations and progress by the end of the following week (December 11, 2026). GitHub Pages is the proposed hosting option. It is a separate deliverable, not an original fall checkpoint requirement. Develop and test locally or in an authorized restricted environment; public publication has not been authorized. Verify that any eventual hosting configuration actually restricts access where required. A browser-based Unity demo is an option, not a confirmed requirement. Final demo format and publication permission remain open.
-
-### Final mobile delivery and device support
-
-The final product requires mobile photo training and machine-registered AR on supported smartphones/tablets. The final release channel, device/OS list, package versions, provider settings and installation instructions remain to be agreed. Google Play and TestFlight are possible future channels, not current commitments. Use Unity Build Profiles and appropriate platform build modules; iOS signing requires authorized credentials and macOS/Xcode. Full 3D and VR remain optional.
-
-### Build health, staging and rollback
-
-The previous CI baseline uses `.github/workflows/ci.yml` for a StandaloneLinux64 build and `.github/workflows/unity-tests.yml` for PlayMode tests. Retain StandaloneLinux64 for the CI build, distinct from the Windows release. Set `projectPath` to `Photo Based Interaction` in both GameCI workflows (rather than the old nested prototype). New training regression tests will use the same PlayMode integration testing approach as Checkpoint 1. Retain GameCI Unity Builder (`game-ci/unity-builder@v4`) and GameCI Unity Test Runner (`game-ci/unity-test-runner@v4`) as the workflow baseline, with test results uploaded as artifacts; confirm the actual updated workflow configuration. Verify workflow files, PR triggers, enforced checks and passing runs at the submission commit. The prior raycast test is not evidence of current procedural regression coverage. Preserve evidence of an unchanged meaningful test failing when covered production behavior is deliberately broken on an isolated branch; never merge the broken version.
-
-Use the Unity Editor and standalone development builds to exercise changes before release. Test the exact release ZIP outside the development environment. Require reviewed PRs for changes, particularly procedural rules, logging schema, dependencies and deployment. Safety content additionally needs expert review. Proposed rollback: retain known-good versioned Windows build artifacts and corresponding commits; withdraw or mark a faulty release and redistribute the last known-good version while correcting the code through a reviewed PR. Before a previous release exists, correct or revert the change and build a new candidate from the verified commit. Never silently replace a release tag.
-
-## 8. Implementation progression and verification plan
-
-### Architecture implementation sequence (completed foundation and future work)
+### Architecture implementation sequence
 
 1. Integrate the shared data and runtime scripts; migrate obsolete standalone `TrainingStep` assets into inline procedure steps and remove duplicate class definitions.
 2. Wire the reusable scene, generic UI and one photo prefab; verify exploration and direct actions.
@@ -235,18 +215,18 @@ Use the Unity Editor and standalone development builds to exercise changes befor
 
 ### Verification
 
-- **Training validation (planned PlayMode integration coverage; pure unit tests may be added later):** validate exact action IDs, invalid/duplicate step IDs, unreachable state prerequisites, correct/incorrect component and action, later-step selection, state transitions, session reset and mode-specific hint policy.
+- **EditMode/unit (planned):** validate exact action IDs, invalid/duplicate step IDs, unreachable state prerequisites, correct/incorrect component and action, later-step selection, state transitions, session reset and mode-specific hint policy.
 - **PlayMode/integration (planned):** collider to component reference, information panel, runtime action-button creation, callback version invalidation, highlights, photo switching, state overlay persistence, UI filtering and no tap on pan/pinch.
 - **PC fixture:** complete the two-step startup and verify that adding its components, photos and procedure required only assets; inspect the exported JSON. Verify exploration of unrelated components and assessment restrictions.
 - **Weinig scenario:** validate the full reviewed six-step flow and recover from errors; review content with equipment expert; verify acceptance criteria and summary independent of the PC test.
 - **Mobile and AR:** verify portrait/landscape alignment, supported device builds, tracking acquisition/loss recovery, and reuse of procedural logic. AR tracking is future work.
-- **CI (pending):** retain separate Linux build and test workflows; implement new regression tests for the training application, configure the test workflow to run PlayMode tests on every PR; EditMode coverage may be added later if useful, and verify required status checks. Prior demo test results are not new-system results.
+- **CI:** maintain the existing build and PlayMode workflows; update regression coverage for the new architecture and verify current required status checks. Prior demo test results are not new-system results.
 
 **Initial integration exit criterion:** the PC fixture completes both steps and exports a result without machine-specific scripts. **Photo-training exit criterion:** the reviewed Weinig scenario meets its acceptance criteria. **AR reuse exit criterion:** at least one feature and procedure step work with registered AR input using the same core rules.
 
 ## 9. Decisions, open questions and maintenance
 
-### Architecture decisions (current baseline)
+### Architecture decisions (rebuild baseline; team review pending)
 
 - Retain three core engines and replaceable input/presentation modules.
 - Use reusable logical component assets, ordered inline steps and configurable action/state strings; no component-to-step reverse links.
@@ -263,10 +243,9 @@ Use the Unity Editor and standalone development builds to exercise changes befor
 - Which training steps are **identification tasks** (tap the correct control), and which require **explicit simulated operation**? Which operations need a control panel versus a direct action?
 - What hints, retries, scoring, error-handling and delayed feedback should assessment allow?
 - What photo hotspot indicators, information-card layout and accessibility behaviors are preferred on mobile?
-- Does the implemented local JSON schema (including exploration events and relative event timing) meet partner needs, and what access, retention and export requirements apply?
+- What session summary/JSON schema, storage path and data retention should be used? Should exploration visits be logged at all?
 - Which mobile devices/OS versions and safe real-machine AR references are supported? What delivery channel and timeline does the Product Owner approve?
-- Is the supplied SOP revision current, and what permissions/attributions are needed for press photographs and training material? Public webpage publication is not authorized. What approval is needed?
-- Is the revised Windows GitHub Releases channel agreed, and what release commit and external-run evidence establish deployment?
+- Is the supplied SOP revision current, and what permissions/attributions are needed for press photographs and training material?
 
 ### Maintenance
 
