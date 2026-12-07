@@ -23,7 +23,7 @@ Read the relevant files and code before making changes. Do not duplicate require
 
 ## Build and test
 
-Follow the README and contribution guidelines for commands and test procedures. The retained CI build target is StandaloneLinux64; the Windows standalone release is a separate distribution artifact. Reuse the prior separate GameCI build and PlayMode test workflows for the `Photo Based Interaction` project; new regression coverage for the current training application is pending. Do not report unverified test runs, build success or release status. Run relevant tests and record actual results.
+Follow the README and contribution guidelines for commands and test procedures. The separate GameCI build (`StandaloneLinux64`) and PlayMode test workflows for `Photo Based Interaction/` are operational and reported passing as of December 6, 2026. Keep runtime and PlayMode test assemblies separate; only the test assembly references NUnit. Keep new regression tests in the existing test assembly and preserve `.asmdef` and `.meta` files. Do not bypass failed tests or add test-only dependencies to production builds. GitHub Pages is the selected fall Web distribution channel; see the design for deployment and fallback. Final integration PRs and evidence at the submission SHA are pending. Do not report unverified test runs, build success, merge completion, hosted access or release status. Run relevant tests and record actual results.
 
 ## Work and review
 
